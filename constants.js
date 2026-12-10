@@ -62,18 +62,21 @@
       publisher: '総務省統計局',
       url: 'https://www.e-stat.go.jp/dbview?sid=0002070009',
       note: '1 世帯当たり 1 か月間の電気代（年平均）。e-Stat のデータベースの表示で、用途分類「電気代」・二人以上の世帯（2000年～）・全国を選んで 2 人〜6 人以上の列を読んだ',
+      checked: '2026-11-17',   // e-Stat で開いて読んだ日（出典ごとの確かめた日。ファイル全体の CHECKED とは別。yorozu-plans D1611）
     },
     kakei1p: {
       label: '家計調査 家計収支編 単身世帯 詳細結果表 年次 2025年 第1表（用途分類）',
       publisher: '総務省統計局',
       url: 'https://www.e-stat.go.jp/dbview?sid=0003000797',
       note: '1 世帯当たり 1 か月間の電気代（年平均）。e-Stat のデータベースの表示で、単身世帯・全国の「電気代」の列を読んだ',
+      checked: '2026-11-17',   // e-Stat で開いて読んだ日
     },
     kakeiMonthly: {
       label: '家計調査 家計収支編 二人以上の世帯 用途分類 004 用途分類（世帯人員別）（月次）',
       publisher: '総務省統計局',
       url: 'https://www.e-stat.go.jp/dbview?sid=0002070008',
       note: '1 世帯当たり 1 か月間の電気代（月ごと）。e-Stat のデータベースの表示で、用途分類「電気代」・二人以上の世帯（2000年～）・全国を選んで 2025年10月〜2026年9月の平均と 2 人〜6 人以上の列を読んだ',
+      checked: '2026-11-18',   // e-Stat で開いて読んだ日
     },
     user: {
       label: 'お手持ちの製品の表示',
@@ -92,7 +95,7 @@
     // 家計調査の額は世帯の電気代の全部で、画面の額（入れた家電の分）とは数え方が違う
     HOUSEHOLD: {
       year: 2025,
-      checked: '2026-11-17',   // 下の 2 表を e-Stat で開いて読んだ日
+      // checked（確認日）は rows の出典の SOURCES[…].checked から下で作る（いちばん古い日）。ここには書かない
       rows: [
         { label: '1 人', yen: 7337, source: 'kakei1p' },
         { label: '2 人', yen: 12144, source: 'kakei2p' },
@@ -106,7 +109,7 @@
     // 月ごとの 1 か月の電気代（家計調査の月次、二人以上の世帯）。新しい 12 か月。yen は months と同じ順
     // 単身世帯の月次の表は無いので 1 人の系列は持たない（年平均に季節の比を掛けて作らない）
     HOUSEHOLD_MONTHLY: {
-      checked: '2026-11-18',   // sid 0002070008 を e-Stat で開いて読んだ日
+      // checked（確認日）は SOURCES[source].checked から下で作る。ここには書かない
       source: 'kakeiMonthly',
       months: ['2025-10', '2025-11', '2025-12', '2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09'],
       series: [
@@ -188,6 +191,12 @@
       { name: '照明', text: '電球形 LED ランプは白熱電球と比べて約 86% の省エネ', source: 'choice' },
     ],
   };
+
+  // 図の確認日は、その図の出典の確かめた日を参照する（同じ日を 2 か所に書かない。yorozu-plans D1611）
+  CONSTANTS.HOUSEHOLD.checked = CONSTANTS.HOUSEHOLD.rows
+    .map(function (r) { return SOURCES[r.source].checked; })
+    .reduce(function (a, b) { return a < b ? a : b; });
+  CONSTANTS.HOUSEHOLD_MONTHLY.checked = SOURCES[CONSTANTS.HOUSEHOLD_MONTHLY.source].checked;
 
   if (typeof module !== 'undefined' && module.exports) module.exports = CONSTANTS;
   else root.Constants = CONSTANTS;
