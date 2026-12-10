@@ -53,6 +53,9 @@
       publisher: '資源エネルギー庁 省エネ型製品情報サイト',
       url: 'https://seihinjyoho.go.jp/frontguide/pdf/catalog/2025/catalog2025.pdf',
       note: 'エアコンは冷房能力 2.2kW（6 畳）の一覧の平均値 678kWh（期間消費電力量）、冷蔵庫は間冷式・定格内容積 401〜450L の一覧の平均値 286kWh/年（平均 418L）。カタログの目安電気料金は 27 円/kWh（統一省エネラベルの単価）で計算されている',
+      // 統一省エネラベルの目安電気料金の単価（円/kWh、税込）。pages は PDF の通し番号（全 284 頁）で「1kWhあたり27円（税込）」と在る頁。
+      // 画面の計算はこの値を使わない（計算の単価は UNIT_PRICE）。guide.html・index.html の「27 円」の字と突き合わせる（tests/label-price.test.js）
+      labelPrice: { value: 27, pages: [8, 17], checked: '2026-12-10' },
     },
     kakei2p: {
       label: '家計調査 家計収支編 二人以上の世帯 詳細結果表 年次 2025年 第3-1表（世帯人員別）',
