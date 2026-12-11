@@ -231,8 +231,8 @@
         var x = K.SOURCES[k], li = document.createElement('li'), a = document.createElement('a');
         a.href = x.url; a.rel = 'noopener'; a.target = '_blank'; a.textContent = x.publisher + '「' + x.label + '」';
         li.appendChild(a); if (x.note) li.appendChild(document.createTextNode('：' + x.note)); else li.className = 'link-row';
-        // 自分の checked を持つ出典の行だけ、その日付を「確認日」で出す（yorozu-plans D1633。tests/guide-source-date.test.js が見張る）
-        if (x.checked) {
+        // 頁の日付（最終確認日 ＝ CHECKED）より新しい日に確かめた出典の行だけ、その日付を「確認日」で出す（yorozu-plans D1634。tests/guide-source-date.test.js が見張る）
+        if (x.checked > K.CHECKED) {
           var c = x.checked.split('-'), t = document.createElement('time');
           t.dateTime = x.checked; t.textContent = c[0] + '年' + (+c[1]) + '月' + (+c[2]) + '日';
           li.appendChild(document.createTextNode('。確認日 ')); li.appendChild(t);
