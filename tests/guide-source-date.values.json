@@ -1,0 +1,8 @@
+{
+  "scan": ["constants.js"],
+  "rows": {
+    "guide.html": { "values": ["constants.js"], "drawn": "sources" }
+  },
+  "screens": {},
+  "skip": {}
+}
