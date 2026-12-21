@@ -55,6 +55,17 @@
   }
 
   /**
+   * 開いた時点の買い替えの例（yorozu-plans Q-2205）: 年間消費電力量で、今の製品 = newKwhYear ÷ (1 − 率)。率の両端（pct = [小, 大]、%）で 2 つ
+   * 返り: { low, high }（率の小さい端・大きい端の replacement の返り。欄に同じ値を入れた時と同じ計算）
+   */
+  function replaceExample(newKwhYear, pct, unitPrice, price) {
+    function at(rate) {
+      return replacement({ method: 'annual', oldAnnualKwh: newKwhYear / (1 - rate / 100), newAnnualKwh: newKwhYear, qty: 1, price: price, unitPrice: unitPrice });
+    }
+    return { low: at(pct[0]), high: at(pct[1]) };
+  }
+
+  /**
    * 買い替え比較
    * p = { method: 'wh' | 'annual', oldWatt, newWatt, hours, days, oldAnnualKwh, newAnnualKwh, qty, price（購入価格）, unitPrice }
    */
@@ -226,7 +237,7 @@
     rankFrac: rankFrac, stepHours: stepHours, hoursAtFrac: hoursAtFrac,
     householdChart: householdChart, monthlyChart: monthlyChart, monthlyPeriod: monthlyPeriod,
     DAYS_PER_MONTH: DAYS_PER_MONTH, monthlyKwh: monthlyKwh, cost: cost, summarize: summarize,
-    paybackYears: paybackYears, replacement: replacement, usageChanges: usageChanges,
+    paybackYears: paybackYears, replacement: replacement, replaceExample: replaceExample, usageChanges: usageChanges,
     backupFileName: backupFileName, buildBackup: buildBackup, parseBackup: parseBackup,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Calc;

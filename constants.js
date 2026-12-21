@@ -47,6 +47,7 @@
       label: '機器の買換で省エネ節約',
       publisher: '資源エネルギー庁 省エネポータルサイト',
       url: 'https://www.enecho.meti.go.jp/category/saving_and_new/saving/general/choice/',
+      checked: '2026-12-21',   // 冷蔵庫の率「今どきの冷蔵庫は10年前と比べると約15〜24%の省エネ」を読んだ日（容量の条件は書かれていない。yorozu-plans D1871）
     },
     catalog: {
       label: '省エネ性能カタログ 2025年版（PDF）',
@@ -85,6 +86,12 @@
       note: '公式の目安値が無い品目。本体の銘板・取扱説明書・カタログの値を入れてもらう',
     },
   };
+
+  // user は choice と同じ頁を指す（url が同じ）。その頁を確かめた日も choice と同じ日を参照する（tests/guide-source-date.test.js は url ごとに日を見る）
+  SOURCES.user.checked = SOURCES.choice.checked;
+
+  // 冷蔵庫の 10 年前の製品との比較の率（%、幅の両端。出典 choice）。買い替えの目安の字と、開いた時点の買い替えの例の両方がここを読む
+  var FRIDGE_PCT = [15, 24];
 
   var CONSTANTS = {
     CHECKED: '2026-11-12',   // 下の出典の本文を取得して確かめた日
@@ -185,11 +192,16 @@
 
     // 買い替えの目安（10 年前の製品との比較。省エネポータル「機器の買換で省エネ節約」）
     REPLACE_HINTS: [
-      { name: '冷蔵庫', text: '今どきの冷蔵庫は 10 年前と比べて約 15〜24% の省エネ', source: 'choice' },
+      { name: '冷蔵庫', pct: FRIDGE_PCT, text: '今どきの冷蔵庫は 10 年前と比べて約 ' + FRIDGE_PCT[0] + '〜' + FRIDGE_PCT[1] + '% の省エネ', source: 'choice' },
       { name: 'エアコン', text: '今どきの省エネタイプのエアコンは 10 年前と比べて約 13% の省エネ', source: 'choice' },
       { name: '温水洗浄便座', text: '今どきの省エネタイプの温水洗浄便座は 10 年前と比べて約 9% の省エネ', source: 'choice' },
       { name: '照明', text: '電球形 LED ランプは白熱電球と比べて約 86% の省エネ', source: 'choice' },
     ],
+
+    // 開いた時点で見せる買い替えの例（yorozu-plans QUEUE Q-2205・D1871）。価格は持たない（価格を入れた人に年数を出す）
+    // 買い替える製品 = PRESETS の preset の annualKwh、今の製品 = それ ÷ (1 − REPLACE_HINTS の hint の率)。率の両端で幅にする
+    // years = 「何年ぶんの差」の年数
+    REPLACE_EXAMPLE: { preset: 'fridge', hint: '冷蔵庫', years: 10 },
   };
 
   // 図の確認日は、その図の出典の確かめた日を参照する（同じ日を 2 か所に書かない。yorozu-plans D1611）

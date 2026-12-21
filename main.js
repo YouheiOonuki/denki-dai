@@ -527,18 +527,72 @@
     $('rep-old-label').textContent = '今の製品（' + (wh ? 'W' : 'kWh/年') + '）';
     $('rep-new-label').textContent = '買い替える製品（' + (wh ? 'W' : 'kWh/年') + '）';
   }
-  function renderRep() {
-    var r = state.rep, wh = r.method === 'wh';
+  // 開いた時点の買い替えの例（Q-2205・D1871）: 今の製品と買い替える製品の欄が両方空の間、上の一覧の品目の kWh/年 と、10 年前の製品との比較の率の両端で出す
+  var EX = K.REPLACE_EXAMPLE;
+  var EX_HINT = K.REPLACE_HINTS.filter(function (h) { return h.name === EX.hint; })[0];
+  var EX_NEW = PRESET[EX.preset].annualKwh;
+  function exOldKwh(rate) { return EX_NEW / (1 - rate / 100); }
+  function range(a, b, f) { var x = f(Math.min(a, b)), y = f(Math.max(a, b)); return x === y ? x : x + '〜' + y; }
+  function yenNum(v) { return Math.round(v).toLocaleString('ja-JP'); }
+  function yearsNum(v) { return String(Math.round(v * 10) / 10); }
+  // 買い替えの答え（欄の値、または例）。結果の欄と、節約シミュレーションの買い替えのタブの両方がこれを出す
+  function repAnswer() {
+    var r = state.rep, wh = r.method === 'wh', p = num(r.price);
+    var spanLabel = EX.years + ' 年ぶんの差';
+    if (!(num(r.old) > 0) && !(num(r.neu) > 0)) {
+      var ex = Calc.replaceExample(EX_NEW, EX_HINT.pct, price(), p);
+      var lo = ex.low, hi = ex.high;
+      return {
+        example: true, filled: false, spanLabel: spanLabel,
+        head: '買い替えたら（' + EX.hint + 'の例）',
+        saving: '年 ' + range(lo.savingYear, hi.savingYear, yenNum) + ' 円 安く',
+        span: range(lo.savingYear * EX.years, hi.savingYear * EX.years, yenNum) + ' 円 安く',
+        years: p > 0 ? range(lo.years, hi.years, yearsNum) + ' 年' : '価格を入れてください',
+        detail: '10 年前の' + EX.hint + ' 年 ' + range(lo.oldKwhYear, hi.oldKwhYear, function (v) { return String(Math.round(v)); }) + ' kWh → ' + PRESET[EX.preset].name + ' 年 ' + Math.round(EX_NEW) + ' kWh。' + EX_HINT.text + '（' + K.SOURCES[EX_HINT.source].publisher.replace('資源エネルギー庁 ', '') + '）。単価 ' + price() + ' 円/kWh で計算。',
+      };
+    }
     var res = Calc.replacement({
       method: r.method, oldWatt: num(r.old), newWatt: num(r.neu), oldAnnualKwh: num(r.old), newAnnualKwh: num(r.neu),
-      hours: num(r.hours), days: num(r.days), qty: num(r.qty) || 1, price: num(r.price), unitPrice: price(),
+      hours: num(r.hours), days: num(r.days), qty: num(r.qty) || 1, price: p, unitPrice: price(),
     });
     var filled = num(r.old) > 0 && num(r.neu) > 0;
-    $('r-saving').textContent = filled ? (res.savingYear >= 0 ? '年 ' + yen(res.savingYear) + ' 安く' : '年 ' + yen(-res.savingYear) + ' 高く') : '—';
-    $('r-years').textContent = !filled ? '—' : res.years === null ? '元は取れない' : !(num(r.price) > 0) ? '価格を入れてください' : (Math.round(res.years * 10) / 10) + ' 年';
-    $('r-detail').textContent = filled ? '今の製品 年 ' + yen(res.oldYenYear) + '（' + kwh(res.oldKwhYear) + '）→ 買い替え後 年 ' + yen(res.newYenYear) + '（' + kwh(res.newKwhYear) + '）。単価 ' + price() + ' 円/kWh で計算。' + (wh ? '' : ' 年間消費電力量は、カタログや本体の表示の値を入れてください。') : '今の製品と、買い替える製品の値を入れてください。';
-    renderPayback(res, filled);
+    var s = res.savingYear;
+    return {
+      example: false, filled: filled, res: res, spanLabel: spanLabel,
+      head: '買い替えたら',
+      saving: filled ? (s >= 0 ? '年 ' + yen(s) + ' 安く' : '年 ' + yen(-s) + ' 高く') : '—',
+      span: filled ? (s >= 0 ? yen(s * EX.years) + ' 安く' : yen(-s * EX.years) + ' 高く') : '—',
+      years: !filled ? '—' : res.years === null ? '元は取れない' : !(p > 0) ? '価格を入れてください' : yearsNum(res.years) + ' 年',
+      detail: filled ? '今の製品 年 ' + yen(res.oldYenYear) + '（' + kwh(res.oldKwhYear) + '）→ 買い替え後 年 ' + yen(res.newYenYear) + '（' + kwh(res.newKwhYear) + '）。単価 ' + price() + ' 円/kWh で計算。' + (wh ? '' : ' 年間消費電力量は、カタログや本体の表示の値を入れてください。') : '今の製品と、買い替える製品の値を入れてください。',
+    };
   }
+  function renderRep() {
+    var a = repAnswer(), wh = state.rep.method === 'wh';
+    $('r-saving').textContent = a.saving;
+    $('r-span-label').textContent = a.spanLabel;
+    $('r-span').textContent = a.span;
+    $('r-years').textContent = a.years;
+    $('r-detail').textContent = a.detail;
+    // 欄が空の間は、例の値を欄の初めの値として見せる（年間消費電力量のときだけ。例は kWh/年）
+    $('rep-old').placeholder = wh ? '' : range(exOldKwh(EX_HINT.pct[0]), exOldKwh(EX_HINT.pct[1]), function (v) { return String(Math.round(v)); });
+    $('rep-new').placeholder = wh ? '' : String(Math.round(EX_NEW));
+    // 結果の欄（折りたたみを開かずに見える所）
+    $('x-head').textContent = a.head;
+    $('x-saving').textContent = a.saving;
+    $('x-span-label').textContent = a.spanLabel;
+    $('x-span').textContent = a.span;
+    $('x-years-box').hidden = !(num(state.rep.price) > 0) || !(a.example || a.filled);
+    $('x-years').textContent = a.years;
+    $('x-detail').textContent = a.detail;
+    renderPayback(a.res, a.filled);
+  }
+  $('x-open').addEventListener('click', function (e) {
+    e.preventDefault();
+    $('opt-save').open = true;
+    selectTab('rep');
+    update();
+    $('rep-old').focus();
+  });
 
   // --- 買い替えの「元が取れるまで」の図（QUEUE Q-600）: 2 本の線と、買い替える線の左の端の印（価格） ---
   // 線の値と交わる年は replacement の返り（payback.js は形だけ）。印を引く・↑ ↓ で #rep-price が変わり、欄の入力と同じ道（update）で出し直す
