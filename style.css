@@ -154,6 +154,8 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--sp-3); margin-bottom: var(--sp-3); }
 .kpi dt { font-size: var(--fs-s); color: var(--muted); }
 .kpi dd { line-height: var(--lh-tight); }
+/* 買い替えの答えは幅（1,565〜2,800 円）と「安く」が並ぶ。字の途中で折らず、空白で折る（Q-2205） */
+#x-result dd, #rep-result dd { word-break: keep-all; }
 h3.sub { margin: var(--sp-3) 0 var(--sp-2); }
 .ranking svg { width: 100%; height: auto; display: block; }
 .ranking .bar { fill: var(--accent); }
