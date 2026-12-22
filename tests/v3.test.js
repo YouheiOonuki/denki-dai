@@ -61,3 +61,11 @@ test('次の 1 文: 買い替える製品が無ければ 1 年の額、在れば
   assert.equal(next(286, [1565, 2800]), '買い替えると、年1,565〜2,800円 減る。');
   assert.equal(next(600, [-300, -300]), '買い替えると、年300円 増える。');
 });
+
+const parts = (names, pre) => new Function('$', 'state', 'kwh', 'yenT', cut('  function splitName(', '  // 1 画面目の家電の行') + cut('  function shortName(', '  function rankName(') + cut('  function partRows(', '  function renderResult(') + 'return partRows({ total: { kwhMonth: 95.6, yenYear: 35548 }, ranking: state.items });')(
+  () => ({ textContent: pre }), { items: names.map((name, i) => ({ name, yenMonth: 900 - i * 100 })) }, (v) => v + ' kWh', (v) => v + '円');
+test('内訳: 多い順に家電 4 つまで。1 年の額は、面の文に無い時（買い替えの差の時）だけ', () => {
+  const five = ['エアコン（6 畳用）', '冷蔵庫（400L 台）', '照明（白熱電球）', '照明（電球形 LED ランプ）', '掃除機'];
+  assert.deepEqual(parts(five, '1年では'), [['電力量（1か月）', '95.6kWh'], ['エアコン', '900円'], ['冷蔵庫', '800円'], ['照明（白熱電球）', '700円'], ['照明（電球形 LED ランプ）', '600円']]);
+  assert.deepEqual(parts(five.slice(0, 1), '買い替えると、年'), [['電力量（1か月）', '95.6kWh'], ['1年の電気代', '35548円']]);
+});

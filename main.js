@@ -293,14 +293,22 @@
     $('next').hidden = !d && !state.items.length;
     $('next-pre').textContent = pre; $('next-yen').textContent = b; $('next-post').textContent = post;
   }
+  // 内訳: 電力量、1 年の電気代（次の 1 文が買い替えの差の時だけ。ほかの時は面の文に在る）、電気代の多い家電 4 つまで（1 つだけの時は面の数字と同じなので出さない）
+  function partRows(sum) {
+    var rows = [['電力量（1か月）', kwh(sum.total.kwhMonth).replace(' ', '')]];
+    if ($('next-pre').textContent !== '1年では') rows.push(['1年の電気代', yenT(sum.total.yenYear)]);
+    var top = sum.ranking.filter(function (r) { return r.yenMonth > 0; });
+    if (top.length > 1) top.slice(0, 4).forEach(function (r) { rows.push([shortName(r.name), yenT(r.yenMonth)]); });
+    return rows;
+  }
   function renderResult(sum) {
     $('r-cond').textContent = condText();
     V3.num('k-month', yenNum(sum.total.yenMonth), '円');
     renderNext(sum);
-    $('k-year').textContent = yenT(sum.total.yenYear);
-    $('k-kwh').textContent = kwh(sum.total.kwhMonth).replace(' ', '');
-    var top = sum.ranking[0];
-    $('k-top').textContent = top && top.yenMonth > 0 ? splitName(top.name)[0] + ' ' + yenT(top.yenMonth) : '—';
+    $('parts').textContent = '';
+    partRows(sum).forEach(function (r) {
+      ['dt', 'dd'].forEach(function (t, i) { var e = document.createElement(t); e.textContent = r[i]; $('parts').appendChild(e); });
+    });
     state.items.forEach(function (it, i) { V3.example('q-' + i, isEx(it)); });
     V3.example('unit-price', !!state.exPrice);
     V3.sync();
@@ -428,11 +436,12 @@
     return { min: num(inp && inp.min), max: num(inp && inp.max), step: num(inp && inp.step) };
   }
   function markLabel(i) { return state.items[i].name + 'の 1 日の使用時間 ' + num(state.items[i].hours) + ' 時間'; }
-  // 図の左の名: （）の前だけ。同じ名の家電が 2 つ以上在る時は、（）の中も出して見分ける
-  function rankName(r) {
-    var s = splitName(r.name)[0], n = state.items.filter(function (it) { return splitName(it.name)[0] === s; }).length > 1 ? r.name : s;
-    return n.length > 9 ? n.slice(0, 8) + '…' : n;
+  // 家電の短い名: （）の前だけ。同じ名の家電が 2 つ以上在る時は、（）の中も出して見分ける
+  function shortName(name) {
+    var s = splitName(name)[0];
+    return state.items.filter(function (it) { return splitName(it.name)[0] === s; }).length > 1 ? name : s;
   }
+  function rankName(r) { var n = shortName(r.name); return n.length > 9 ? n.slice(0, 8) + '…' : n; }
   function setHours(i, h) {
     var it = state.items[i];
     if (num(it.hours) === h && it.hours !== '') return;
