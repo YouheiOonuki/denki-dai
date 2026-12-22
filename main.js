@@ -71,11 +71,15 @@
       key: p.key, kind: p.kind, name: p.name, method: p.method,
       watt: p.watt == null ? '' : p.watt, hours: p.hours == null ? '' : p.hours, days: p.days == null ? '' : p.days,
       standbyW: p.standbyW || 0, annualKwh: p.annualKwh == null ? '' : p.annualKwh, qty: p.qty || 1,
+      ex: true,   // 1 画面目の欄（mainField）が例のまま
     };
   }
+  // 1 画面目の家電の行に出す欄: 年間消費電力量の品目は kWh/年、W × 時間の品目は 1 日の使用時間
+  function mainField(it) { return it.method === 'annual' ? 'annualKwh' : 'hours'; }
+  function isEx(it) { return !!it.ex && it[mainField(it)] !== ''; }
   function defaults() {
     return {
-      unitPrice: K.UNIT_PRICE.value,
+      unitPrice: K.UNIT_PRICE.value, exPrice: true,
       items: ['aircon', 'fridge', 'tv', 'led_bulb'].map(fromPreset),
       cutHours: 1, tab: 'usage',
       rep: { method: 'annual', old: '', neu: '', hours: 8, days: 30, qty: 1, price: '' },
@@ -85,12 +89,13 @@
   function normalize(s) {
     var d = defaults();
     if (!s || typeof s !== 'object') return d;
-    if (+s.unitPrice > 0) d.unitPrice = +s.unitPrice;
+    if (+s.unitPrice > 0) { d.unitPrice = +s.unitPrice; d.exPrice = false; }
     if (Array.isArray(s.items)) {
       d.items = s.items.slice(0, 40).map(function (it) {
         var base = fromPreset(it && it.key);
         base.name = String((it && it.name) || base.name).slice(0, 30);
         base.method = it && it.method === 'annual' ? 'annual' : 'wh';
+        base.ex = !!(it && it.ex);   // 印の無い保存（前の形・リンク・ファイル）は、その人の値
         FIELDS.forEach(function (f) { if (it && it[f] !== undefined && it[f] !== null) base[f] = it[f] === '' ? '' : +it[f] || 0; });
         return base;
       });
@@ -102,19 +107,34 @@
     return d;
   }
 
+  // 端末に保存する形: 例のままの単価と、家電の行の例のままの欄を除く（SCREEN.md 1.1「v3 の頁」）
+  function draftOf(st) {
+    var o = Object.assign({}, st, { items: st.items.map(function (it) {
+      var c = Object.assign({}, it);
+      if (isEx(it)) delete c[mainField(it)]; else delete c.ex;
+      return c;
+    }) });
+    if (st.exPrice) delete o.unitPrice;
+    delete o.exPrice;
+    return o;
+  }
+
   var shared = fromShareHash(location.hash);
-  var state = normalize(shared || store.get('draft', null));
+  var saved = store.get('draft', null);
+  var state = normalize(shared || saved);
+  var opened = JSON.stringify(draftOf(state));   // 開いた時点の形。何も保存していない人は、これと同じ間は保存しない
   var fromShare = !!shared;
 
   function $(id) { return document.getElementById(id); }
+  var V3 = window.ScreenV3;
   function num(v) { var n = parseFloat(v); return isFinite(n) ? n : 0; }
   function yen(v) { return Math.round(v).toLocaleString('ja-JP') + ' 円'; }
   function kwh(v) { return (Math.round(v * 10) / 10).toLocaleString('ja-JP') + ' kWh'; }
   function price() { return num(state.unitPrice) > 0 ? num(state.unitPrice) : K.UNIT_PRICE.value; }
 
   // --- 単価 ---
-  $('unit-price').addEventListener('input', function (e) { state.unitPrice = e.target.value; update(); });
-  $('reset-price').addEventListener('click', function () { state.unitPrice = K.UNIT_PRICE.value; $('unit-price').value = state.unitPrice; update(); });
+  $('unit-price').addEventListener('input', function (e) { state.unitPrice = e.target.value; state.exPrice = false; update(); });
+  $('reset-price').addEventListener('click', function () { state.unitPrice = K.UNIT_PRICE.value; state.exPrice = true; $('unit-price').value = state.unitPrice; update(); });
 
   // --- プリセットのチップ ---
   K.PRESETS.forEach(function (p) {
@@ -146,7 +166,7 @@
   // 使用時間は「家の家電」（結果の前）と「品目を足す・数字を直す」（結果の後ろ）の 2 か所に出すので、片方を直したらもう片方にも写す
   function hoursField(it, i) {
     var w = field('時間/日', it.hours, { min: 0, max: 24, step: 0.25, inputmode: 'decimal', 'aria-label': it.name + 'の 1 日の使用時間' }, function (v) {
-      it.hours = v;
+      it.hours = v; it.ex = false;
       document.querySelectorAll('input[data-hours="' + i + '"]').forEach(function (e) { if (e !== inp) e.value = v; });
       update();
     }, 'w4');
@@ -155,32 +175,40 @@
     return w;
   }
 
-  // 結果の前の「家の家電」: 品目名・使用時間（W × 時間の品目だけ）・1 か月の電気代・消すボタン（SCREEN.md 1.1 の必須の入力）
+  // 「エアコン（6 畳用）」→ 名と、（）の中
+  function splitName(n) { var x = /^(.+?)（(.+)）$/.exec(n); return x ? [x[1], x[2]] : [n, '']; }
+  // 1 画面目の家電の行（SCREEN.md 1.1 の必須の入力）: 名・欄 1 つ（kWh/年 か 1 日の使用時間）・型と 1 か月の電気代
   function renderQuick() {
     var box = $('quick');
     box.textContent = '';
     if (!state.items.length) {
-      var p = document.createElement('p'); p.className = 'small'; p.textContent = '家電がありません。下の「品目を足す・数字を直す」の品目を押して足してください。';
+      var p = document.createElement('p'); p.className = 'small'; p.textContent = '家電がありません。下の「家電を足す・消す・数字を直す」の品目を押して足してください。';
       box.appendChild(p);
     }
     state.items.forEach(function (it, i) {
-      var row = document.createElement('div');
-      row.className = 'qrow';
-      var name = document.createElement('span'); name.className = 'qname'; name.textContent = it.name;
-      row.appendChild(name);
-      var ctl = document.createElement('span'); ctl.className = 'qctl';
-      if (it.method === 'annual') {
-        var a = document.createElement('span'); a.className = 'qannual'; a.textContent = (it.annualKwh === '' ? '—' : it.annualKwh) + ' kWh/年';
-        ctl.appendChild(a);
-      } else {
-        ctl.appendChild(hoursField(it, i));
-      }
-      var cost = document.createElement('span'); cost.className = 'item-cost'; cost.id = 'qcost-' + i;
-      var del = document.createElement('button');
-      del.type = 'button'; del.className = 'icon-btn'; del.textContent = '×';
-      del.setAttribute('aria-label', it.name + 'を消す');
-      del.addEventListener('click', function () { state.items.splice(i, 1); renderItems(); update(); });
-      ctl.appendChild(cost); ctl.appendChild(del); row.appendChild(ctl);
+      var annual = it.method === 'annual', nm = splitName(it.name);
+      var row = document.createElement('div'); row.className = 'v3-f';
+      var lab = document.createElement('label'); lab.htmlFor = 'q-' + i; lab.textContent = nm[0];
+      var v = document.createElement('span'); v.className = 'v3-v';
+      var inp = document.createElement('input');
+      inp.type = 'number'; inp.id = 'q-' + i; inp.inputMode = 'decimal'; inp.min = 0; inp.step = annual ? 1 : 0.25;
+      inp.value = it[mainField(it)];
+      inp.dataset.box = i;
+      inp.setAttribute('aria-label', it.name + (annual ? 'の年間消費電力量（kWh/年）' : 'の 1 日の使用時間'));
+      if (!annual) { inp.max = 24; inp.setAttribute('data-hours', i); }
+      inp.addEventListener('focus', function () { inp.select(); });
+      inp.addEventListener('input', function () {
+        it[mainField(it)] = inp.value; it.ex = false;
+        document.querySelectorAll(annual ? 'input[data-annual="' + i + '"]' : 'input[data-hours="' + i + '"]').forEach(function (e) { if (e !== inp) e.value = inp.value; });
+        update();
+      });
+      var unit = document.createElement('i'); unit.textContent = annual ? 'kWh/年' : '時間/日';
+      v.appendChild(inp); v.appendChild(unit);
+      var sub = document.createElement('p'); sub.className = 'v3-sub';
+      sub.textContent = [nm[1].replace(/(\d) /g, '$1'), num(it.qty) > 1 ? it.qty + '台' : ''].filter(Boolean).concat('').join('・');
+      var cost = document.createElement('span'); cost.id = 'qcost-' + i; cost.className = 'v3-nb';
+      sub.appendChild(cost);
+      row.appendChild(lab); row.appendChild(v); row.appendChild(sub);
       box.appendChild(row);
     });
   }
@@ -216,18 +244,18 @@
         var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; sel.appendChild(op);
       });
       sel.value = it.method;
-      sel.addEventListener('change', function () { it.method = sel.value; renderItems(); update(); });
+      sel.addEventListener('change', function () { it.method = sel.value; it.ex = false; renderItems(); update(); });
       body.appendChild(sel);
       var lab = it.name;
       if (it.method === 'annual') {
-        body.appendChild(field('kWh/年', it.annualKwh, { min: 0, step: 1, inputmode: 'decimal', 'aria-label': lab + 'の年間消費電力量（kWh/年）' }, function (v) { it.annualKwh = v; renderQuick(); update(); }, 'w6'));
+        body.appendChild(field('kWh/年', it.annualKwh, { min: 0, step: 1, inputmode: 'decimal', 'data-annual': i, 'aria-label': lab + 'の年間消費電力量（kWh/年）' }, function (v) { it.annualKwh = v; it.ex = false; $('q-' + i).value = v; update(); }, 'w6'));
       } else {
         body.appendChild(field('W', it.watt, { min: 0, step: 1, inputmode: 'decimal', 'aria-label': lab + 'の消費電力（W）' }, function (v) { it.watt = v; update(); }, 'w5'));
         body.appendChild(hoursField(it, i));
         body.appendChild(field('日/月', it.days, { min: 0, max: 31, step: 1, inputmode: 'numeric', 'aria-label': lab + 'の 1 か月の使用日数' }, function (v) { it.days = v; update(); }, 'w4'));
         body.appendChild(field('待機 W', it.standbyW, { min: 0, step: 0.1, inputmode: 'decimal', 'aria-label': lab + 'の待機電力（W）' }, function (v) { it.standbyW = v; update(); }, 'w4'));
       }
-      body.appendChild(field('台数', it.qty, { min: 1, max: 99, step: 1, inputmode: 'numeric', 'aria-label': lab + 'の台数' }, function (v) { it.qty = v; update(); }, 'w3'));
+      body.appendChild(field('台数', it.qty, { min: 1, max: 99, step: 1, inputmode: 'numeric', 'aria-label': lab + 'の台数' }, function (v) { it.qty = v; renderQuick(); update(); }, 'w3'));
       row.appendChild(body);
       var p = PRESET[it.key];
       if (p && p.hint) {
@@ -243,13 +271,44 @@
   function missingValue(it) {
     return it.method === 'annual' ? !(num(it.annualKwh) > 0) : !(num(it.watt) > 0);
   }
+  function yenT(v) { return yen(v).replace(' ', ''); }   // 答えの面と 1 画面目の行の字は、数と単位の間を空けない
+  // 答えの面の条件の 1 行。頭の「例:」は、全部が例なら「例:」、一部が例なら「一部は例:」（D2036）
+  function condText() {
+    var on = state.items.map(isEx).concat(!!state.exPrice);
+    var names = [];
+    state.items.forEach(function (it) { var n = splitName(it.name)[0]; if (names.indexOf(n) < 0) names.push(n); });
+    var n = state.items.length;
+    return (on.every(Boolean) ? '例:\u00a0' : on.some(Boolean) ? '一部は例:\u00a0' : '') +
+      (n ? names.slice(0, 2).join('・') + (names.length > 2 ? 'など' + n + '品目' : '') : '家電なし') + '、1kWh\u00a0' + price() + '円';
+  }
+  // 次の 1 文（D2035）: 買い替える製品の値が入っていれば 1 年の差、入っていなければ 1 年の電気代
+  function renderNext(sum) {
+    var d = num(state.rep.neu) > 0 ? repAnswer().diff : null, pre = '1年では', b = yenT(sum.total.yenYear), post = '。';
+    if (d) {
+      pre = '買い替えると、年';
+      if (d[0] >= 0) { b = range(d[0], d[1], yenNum) + '円'; post = ' 減る。'; }
+      else if (d[1] <= 0) { b = range(-d[0], -d[1], yenNum) + '円'; post = ' 増える。'; }
+      else { b = yenNum(-d[0]) + '円'; post = ' 増える〜' + yenNum(d[1]) + '円 減る。'; }
+    }
+    $('next').hidden = !d && !state.items.length;
+    $('next-pre').textContent = pre; $('next-yen').textContent = b; $('next-post').textContent = post;
+  }
   function renderResult(sum) {
-    $('k-month').textContent = yen(sum.total.yenMonth);
-    $('k-year').textContent = yen(sum.total.yenYear);
-    $('k-kwh').textContent = kwh(sum.total.kwhMonth);
+    $('r-cond').textContent = condText();
+    V3.num('k-month', yenNum(sum.total.yenMonth), '円');
+    renderNext(sum);
+    $('k-year').textContent = yenT(sum.total.yenYear);
+    $('k-kwh').textContent = kwh(sum.total.kwhMonth).replace(' ', '');
+    var top = sum.ranking[0];
+    $('k-top').textContent = top && top.yenMonth > 0 ? splitName(top.name)[0] + ' ' + yenT(top.yenMonth) : '—';
+    state.items.forEach(function (it, i) { V3.example('q-' + i, isEx(it)); });
+    V3.example('unit-price', !!state.exPrice);
+    V3.sync();
+    $('reset-price').hidden = price() === K.UNIT_PRICE.value;
     sum.rows.forEach(function (r) {
-      var t = missingValue(state.items[r.index]) ? '値を入れてください' : '月 ' + yen(r.yenMonth);
-      ['cost-', 'qcost-'].forEach(function (pre) { var el = $(pre + r.index); if (el) el.textContent = t; });
+      var no = missingValue(state.items[r.index]), a = $('cost-' + r.index), q = $('qcost-' + r.index);
+      if (a) a.textContent = no ? '値を入れてください' : '月 ' + yen(r.yenMonth);
+      if (q) q.textContent = no ? '値を入れてください' : '1か月 ' + yenT(r.yenMonth);
     });
     var missing = state.items.filter(missingValue).map(function (it) { return it.name; });
     $('warnings').hidden = !missing.length;
@@ -369,11 +428,15 @@
     return { min: num(inp && inp.min), max: num(inp && inp.max), step: num(inp && inp.step) };
   }
   function markLabel(i) { return state.items[i].name + 'の 1 日の使用時間 ' + num(state.items[i].hours) + ' 時間'; }
-  function rankName(r) { return r.name.length > 9 ? r.name.slice(0, 8) + '…' : r.name; }
+  // 図の左の名: （）の前だけ。同じ名の家電が 2 つ以上在る時は、（）の中も出して見分ける
+  function rankName(r) {
+    var s = splitName(r.name)[0], n = state.items.filter(function (it) { return splitName(it.name)[0] === s; }).length > 1 ? r.name : s;
+    return n.length > 9 ? n.slice(0, 8) + '…' : n;
+  }
   function setHours(i, h) {
     var it = state.items[i];
     if (num(it.hours) === h && it.hours !== '') return;
-    it.hours = h;
+    it.hours = h; it.ex = false;
     document.querySelectorAll('input[data-hours="' + i + '"]').forEach(function (e) { e.value = h; });
     update();
   }
@@ -550,7 +613,7 @@
       var ex = Calc.replaceExample(EX_NEW, EX_HINT.pct, price(), p);
       var lo = ex.low, hi = ex.high;
       return {
-        example: true, filled: false, spanLabel: spanLabel,
+        example: true, filled: false, spanLabel: spanLabel, diff: null,
         head: '買い替えたら（' + EX.hint + 'の例）',
         saving: '年 ' + range(lo.savingYear, hi.savingYear, yenNum) + ' 円 安く',
         span: range(lo.savingYear * EX.years, hi.savingYear * EX.years, yenNum) + ' 円 安く',
@@ -568,7 +631,7 @@
     if (!wh && !(num(r.old) > 0)) {
       var a = calc(exOldKwh(EX_HINT.pct[0]), num(r.neu)), b = calc(exOldKwh(EX_HINT.pct[1]), num(r.neu));
       return {
-        example: true, filled: false, spanLabel: spanLabel,
+        example: true, filled: false, spanLabel: spanLabel, diff: [a.savingYear, b.savingYear],
         head: '買い替えたら（今の製品は' + EX.hint + 'の例）',
         saving: '年 ' + diffRange(a.savingYear, b.savingYear),
         span: diffRange(a.savingYear * EX.years, b.savingYear * EX.years),
@@ -582,7 +645,7 @@
     var filled = num(r.old) > 0 && (exNew || num(r.neu) > 0);
     var s = res.savingYear;
     return {
-      example: false, filled: filled, res: res, spanLabel: spanLabel,
+      example: false, filled: filled, res: res, spanLabel: spanLabel, diff: filled ? [s, s] : null,
       head: exNew ? '買い替えたら（買い替える製品は' + EX.hint + 'の例）' : '買い替えたら',
       saving: filled ? (s >= 0 ? '年 ' + yen(s) + ' 安く' : '年 ' + yen(-s) + ' 高く') : '—',
       span: filled ? (s >= 0 ? yen(s * EX.years) + ' 安く' : yen(-s * EX.years) + ' 高く') : '—',
@@ -764,8 +827,14 @@
   // --- ファイルへの書き出し・読み込み（README「ツールを追加するとき」20。決定 D31） ---
   // 中身はこの端末の中で作り、どこにも送信しない。機種変更のときはファイルを移して読み込む
   var TOOL = 'denki-dai';
+  // 書き出す形: 見えている値を全部。例の印は入れない
+  function fullOf(st) {
+    var o = Object.assign({}, st, { items: st.items.map(function (it) { var c = Object.assign({}, it); delete c.ex; return c; }) });
+    delete o.exPrice;
+    return o;
+  }
   $('backup-export').addEventListener('click', function () {
-    var blob = new Blob([JSON.stringify(Calc.buildBackup(TOOL, { draft: state }), null, 2)], { type: 'application/json' });
+    var blob = new Blob([JSON.stringify(Calc.buildBackup(TOOL, { draft: fullOf(state) }), null, 2)], { type: 'application/json' });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = Calc.backupFileName(TOOL);
@@ -809,7 +878,6 @@
     var missing = state.items.filter(missingValue).length;
     window.YorozuScreen.detailsSummary({
       'opt-items': state.items.length + ' 品目' + (missing ? '（' + missing + ' 品目は値が空）' : ''),
-      'opt-price': price() + ' 円/kWh',
       'opt-save': $(state.tab === 'rep' ? 'tab-rep' : 'tab-usage').textContent,
     });
   }
@@ -818,14 +886,15 @@
   // summarize に渡す形（欄の字を数に）。ランキングの印を引く時も同じ形で額を取る
   function calcItem(it) { return { name: it.name, method: it.method, watt: num(it.watt), hours: num(it.hours), days: num(it.days), standbyW: num(it.standbyW), annualKwh: num(it.annualKwh), qty: num(it.qty) || 1 }; }
   function update() {
-    if (!fromShare) store.set('draft', state);
+    var draft = draftOf(state);
+    if (!fromShare && (saved || JSON.stringify(draft) !== opened)) { store.set('draft', draft); saved = draft; }
     renderResult(Calc.summarize(state.items.map(calcItem), price()));
     renderTips();
     renderRep();
     syncShare();
     updateSummaries();
     // 固定バーは「1 か月」の電気代（結果の見出しと同じ語）
-    barText = state.items.length ? '1 か月 ' + $('k-month').textContent : '';
+    barText = state.items.length ? '1か月 ' + $('k-month').textContent + '円' : '';
     if (barArmed) bar.set(barText);
     window.yzUsed?.();
   }

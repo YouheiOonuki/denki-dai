@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" data-field="kakei">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -18,7 +18,7 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#eef0f2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#15191d" media="(prefers-color-scheme: dark)">
 
   <script type="application/ld+json">
@@ -42,169 +42,193 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./skin-v3.css">
   <!-- 家電の行は main.js で描くので、描き終わるまで本体を見えなくしてレイアウトのずれ（CLS）を防ぐ。3 秒たったら必ず見せる -->
   <script>document.documentElement.classList.add('js-loading');setTimeout(function(){document.documentElement.classList.remove('js-loading');},3000);</script>
 </head>
 <body>
 
-  <!-- 上端の固定バー（SCREEN.md 1.1・D59）。結果が画面の外にあるときだけ screen.js が出す。読み込み時は hidden -->
-  <div class="fixed-bar" id="fixbar" role="status" hidden>
-    <a href="#result-card"><span id="fixbar-text"></span> ▸ 結果へ</a>
-  </div>
-
-  <header class="app-header">
-    <h1>家電の電気代・節約額シミュレーター</h1>
-    <p class="subtitle">家電を選ぶと、月・年の電気代と、買い替えが何年で元が取れるかが出ます。</p>
+  <header class="v3-head">
+    <a class="v3-logo" href="../">yorozu-craft</a>
+    <div class="yt-search" role="search" data-base="/" data-lazy>
+      <label for="yt-q" class="visually-hidden">何に困っていますか</label>
+      <div class="yt-row"><input id="yt-q" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="yt-q-list" autocomplete="off" enterkeyhint="go" placeholder="親の医療費が高い、年末調整"><button type="button" class="yt-go">探す</button></div>
+      <ul id="yt-q-list" role="listbox" aria-label="道具の候補" hidden></ul>
+      <p class="yt-status visually-hidden" aria-live="polite"></p>
+      <p class="yt-empty" hidden>見つかりません。<a href="/all/">すべての道具を見る</a></p>
+    </div>
+    <a class="v3-lang" href="../en/" lang="en" hreflang="en">English</a>
   </header>
 
-  <main class="app-main">
+  <!-- 答えの数字が画面の外にある間、上端に出す 1 行（SCREEN.md 1.1「v3 の頁」）。読み込み時は無い（CLS を出さない） -->
+  <div class="fixed-bar v3-pin" id="fixbar" role="status" hidden>
+    <a href="#result-card" id="fixbar-link"><span id="fixbar-text"></span></a>
+  </div>
 
-    <p class="badge" id="asof">電気料金の目安単価（<span id="asof-price">31 円/kWh・全国家庭電気製品公正取引協議会</span>）で計算・入力は外部に送信しません</p>
+  <main class="v3-tool">
 
-    <!-- 画面の骨組み「入力 → 結果」（yorozu-plans の docs/SCREEN.md 1.1）。1 家電と使用時間 → 2 結果 → 3 くわしく入れる（details）→ 4 保存・書き出し -->
-    <!-- 1. 家の家電（行ごとに使用時間。品目の追加と W・kWh/年・日数・待機電力・台数は結果の後ろの details で直す） -->
-    <fieldset class="card req">
-      <legend>家の家電</legend>
-      <div id="quick" class="quick"></div>
-    </fieldset>
-
-    <!-- 2. 結果 -->
-    <section class="card result result-card" id="result-card" tabindex="-1" aria-labelledby="h-result" aria-live="polite">
-      <h2 id="h-result">電気代の目安</h2>
-      <div id="warnings" class="notice" hidden></div>
-      <dl class="kpi" id="result-main">
-        <div><dt>1 か月</dt><dd class="result-num" id="k-month">—</dd></div>
-        <div><dt>1 年</dt><dd class="result-num" id="k-year">—</dd></div>
-        <div><dt>電力量（1 か月）</dt><dd class="result-num" id="k-kwh">—</dd></div>
-      </dl>
-      <h3 class="sub">電気代を多く使っている家電</h3>
-      <div id="ranking" class="ranking"></div>
-      <h3 class="sub" id="x-head">買い替えたら（冷蔵庫の例）</h3>
-      <dl class="kpi" id="x-result">
-        <div><dt>1 年の電気代の差</dt><dd class="result-num" id="x-saving">—</dd></div>
-        <div><dt id="x-span-label">10 年ぶんの差</dt><dd class="result-num" id="x-span">—</dd></div>
-        <div id="x-years-box" hidden><dt>元が取れるまで</dt><dd class="result-num" id="x-years">—</dd></div>
-      </dl>
-      <p class="small" id="x-detail"></p>
-      <p class="small no-print"><a href="#opt-save" id="x-open">自分の製品と価格で試す</a></p>
-      <h3 class="sub">世帯の人数ごとの電気代（1 か月の平均）</h3>
-      <div id="household" class="ranking household"></div>
-      <p class="small" id="household-src"></p>
-      <h3 class="sub">月ごとの電気代（1 か月の平均）</h3>
-      <div class="chips monthly-pick" id="monthly-pick" role="group" aria-label="世帯の人数"></div>
-      <div id="monthly" class="ranking household monthly"></div>
-      <p class="small" id="monthly-src"></p>
-      <p class="small" id="household-note">家計調査の額は世帯の電気代の全部です。この画面の額は、入れた家電の分だけです。</p>
-      <p class="small">試算は目安です。実際の電気代は、機種・使い方・契約（料金プランや燃料費調整額など）によって変わります。<a href="./guide.html">使い方・電気代の計算方法・よくある質問</a></p>
+    <!-- 1 画面目: 答えの面と、必須の入力（1kWh あたりの単価と、家の家電の行） -->
+    <section class="v3-first" aria-labelledby="h-tool">
+      <h1 id="h-tool"><span>家電の電気代・</span><span>節約額シミュレーター</span></h1>
+      <div class="v3-out" id="result-card" tabindex="-1">
+        <div class="v3-stick"><div class="v3-live" aria-live="polite">
+          <p class="v3-lead"><span class="v3-cond" id="r-cond"></span><span id="r-lead">電気代の目安、1か月に</span></p>
+          <p class="v3-num" id="result-main"><span id="k-month">—</span><small>円</small></p>
+          <p class="v3-next" id="next"><span id="next-pre"></span> <span><b id="next-yen"></b><span id="next-post"></span></span></p>
+          <p class="v3-say" id="warnings" role="alert" hidden></p>
+          <details class="v3-rows" id="rows">
+            <summary>内訳</summary>
+            <dl><dt>電力量（1か月）</dt><dd id="k-kwh">—</dd><dt id="k-top-l">いちばん多い家電</dt><dd id="k-top">—</dd><dt>1年の電気代</dt><dd id="k-year">—</dd></dl>
+          </details>
+        </div></div>
+      </div>
+      <fieldset class="v3-in" id="req">
+        <legend class="visually-hidden">単価と家の家電</legend>
+        <div class="v3-f">
+          <label for="unit-price">1kWhあたり<wbr>の単価</label>
+          <span class="v3-v"><input type="number" id="unit-price" inputmode="decimal" min="1" max="200" step="0.1" aria-describedby="price-sub"><i>円</i></span>
+          <input type="range" data-for="unit-price" min="20" max="60" step="0.5" aria-label="1kWh あたりの単価">
+          <p class="v3-sub" id="price-sub">自宅の単価は、検針票の「請求額 ÷ 使用量（kWh）」。</p>
+          <button type="button" class="btn" id="reset-price" hidden>目安単価に戻す</button>
+        </div>
+        <div id="quick"></div>
+      </fieldset>
     </section>
 
-    <!-- 3. くわしく入れる（summary に今の状態。main.js の updateSummaries） -->
-    <div class="opts">
-      <details class="card opt" id="opt-items">
-        <summary>品目を足す・数字を直す: <span class="opt-state"></span></summary>
-        <p class="small">品目を押して足し、行ごとに数字を直します。W（消費電力）と kWh/年（年間消費電力量）は、本体の表示やカタログの値にすると正確になります。</p>
-        <div class="chips" id="presets" role="group" aria-label="品目を足す"></div>
-        <div id="items" class="items"></div>
-      </details>
+    <div class="v3-rest">
+      <!-- くわしく入れる（SCREEN.md 1.1 の 4）。summary に今の状態（main.js の updateSummaries） -->
+      <div class="v3-opts" id="opts">
+        <details class="v3-opt" id="opt-items">
+          <summary><span>家電を足す・消す・数字を直す</span> <span class="opt-state"></span></summary>
+          <p class="small">品目を押して足し、行ごとに数字を直します。W（消費電力）と kWh/年（年間消費電力量）は、本体の表示やカタログの値にすると正確になります。</p>
+          <div class="chips" id="presets" role="group" aria-label="品目を足す"></div>
+          <div id="items" class="items"></div>
+        </details>
 
-      <details class="card opt" id="opt-price">
-        <summary>電気料金の単価: <span class="opt-state"></span></summary>
-        <div class="field">
-          <label for="unit-price">1kWh あたりの単価（円）</label>
-          <p class="hint">検針票の「請求額 ÷ 使用量（kWh）」で、ご自宅の単価のだいたいの値が出せます。既定は家電のカタログで使われる目安単価です。</p>
-          <div class="with-unit">
-            <input type="number" id="unit-price" inputmode="decimal" min="1" max="200" step="0.1">
-            <button type="button" class="btn" id="reset-price">目安単価に戻す</button>
+        <details class="v3-opt" id="opt-save">
+          <summary><span>節約<wbr>シミュレーション</span> <span class="opt-state"></span></summary>
+          <div class="tabs" role="tablist" aria-label="節約の方法">
+            <button type="button" role="tab" id="tab-usage" aria-controls="panel-usage" aria-selected="true">使い方の見直し</button>
+            <button type="button" role="tab" id="tab-rep" aria-controls="panel-rep" aria-selected="false" tabindex="-1">買い替え</button>
           </div>
-        </div>
-      </details>
+          <div id="panel-usage" role="tabpanel" aria-labelledby="tab-usage">
+            <div class="field">
+              <label for="cut-hours">使用時間を 1 日あたり何時間短くするか</label>
+              <select id="cut-hours">
+                <option value="0.5">30 分</option>
+                <option value="1">1 時間</option>
+                <option value="2">2 時間</option>
+              </select>
+            </div>
+            <p class="small">上の家電リストに入っている品目について、節約できる額の大きい順に並べます。エアコン・冷蔵庫などの施策は、資源エネルギー庁の省エネポータルの値（条件つき）です。</p>
+            <ol id="tips" class="tips"></ol>
+          </div>
 
-      <!-- 節約 -->
-      <details class="card opt" id="opt-save">
-        <summary>節約シミュレーション: <span class="opt-state"></span></summary>
-        <div class="tabs" role="tablist" aria-label="節約の方法">
-          <button type="button" role="tab" id="tab-usage" aria-controls="panel-usage" aria-selected="true">使い方の見直し</button>
-          <button type="button" role="tab" id="tab-rep" aria-controls="panel-rep" aria-selected="false" tabindex="-1">買い替え</button>
-        </div>
-        <div id="panel-usage" role="tabpanel" aria-labelledby="tab-usage">
-          <div class="field">
-            <label for="cut-hours">使用時間を 1 日あたり何時間短くするか</label>
-            <select id="cut-hours">
-              <option value="0.5">30 分</option>
-              <option value="1">1 時間</option>
-              <option value="2">2 時間</option>
-            </select>
+          <div id="panel-rep" role="tabpanel" aria-labelledby="tab-rep" hidden>
+            <div class="field">
+              <label for="rep-method">比べる値</label>
+              <select id="rep-method">
+                <option value="annual">年間消費電力量（kWh/年。冷蔵庫・エアコンなど）</option>
+                <option value="wh">消費電力（W）と使用時間</option>
+              </select>
+            </div>
+            <div class="grid2">
+              <div class="field"><label for="rep-old" id="rep-old-label">今の製品</label><input type="number" id="rep-old" inputmode="decimal" min="0" step="1"></div>
+              <div class="field"><label for="rep-new" id="rep-new-label">買い替える製品</label><input type="number" id="rep-new" inputmode="decimal" min="0" step="1"></div>
+            </div>
+            <div class="grid2" id="rep-wh" hidden>
+              <div class="field"><label for="rep-hours">1 日の使用時間（時間）</label><input type="number" id="rep-hours" inputmode="decimal" min="0" max="24" step="0.5"></div>
+              <div class="field"><label for="rep-days">1 か月の使用日数（日）</label><input type="number" id="rep-days" inputmode="numeric" min="0" max="31" step="1"></div>
+            </div>
+            <div class="grid2">
+              <div class="field"><label for="rep-qty">台数</label><input type="number" id="rep-qty" inputmode="numeric" min="1" max="99" step="1"></div>
+              <div class="field"><label for="rep-price">買い替える製品の価格（円）</label><input type="number" id="rep-price" inputmode="numeric" min="0" step="1000"></div>
+            </div>
+            <dl class="kpi" id="rep-result">
+              <div><dt>1 年の電気代の差</dt><dd id="r-saving">—</dd></div>
+              <div><dt id="r-span-label">10 年ぶんの差</dt><dd id="r-span">—</dd></div>
+              <div><dt>元が取れるまで</dt><dd id="r-years">—</dd></div>
+            </dl>
+            <p class="small" id="r-detail"></p>
+            <div class="payback" id="rep-chart" hidden></div>
+            <h3 class="sub">買い替えの目安（10 年前の製品との比較）</h3>
+            <ul id="rep-hints" class="small-list"></ul>
           </div>
-          <p class="small">上の家電リストに入っている品目について、節約できる額の大きい順に並べます。エアコン・冷蔵庫などの施策は、資源エネルギー庁の省エネポータルの値（条件つき）です。</p>
-          <ol id="tips" class="tips"></ol>
-        </div>
-
-        <div id="panel-rep" role="tabpanel" aria-labelledby="tab-rep" hidden>
-          <div class="field">
-            <label for="rep-method">比べる値</label>
-            <select id="rep-method">
-              <option value="annual">年間消費電力量（kWh/年。冷蔵庫・エアコンなど）</option>
-              <option value="wh">消費電力（W）と使用時間</option>
-            </select>
-          </div>
-          <div class="grid2">
-            <div class="field"><label for="rep-old" id="rep-old-label">今の製品</label><input type="number" id="rep-old" inputmode="decimal" min="0" step="1"></div>
-            <div class="field"><label for="rep-new" id="rep-new-label">買い替える製品</label><input type="number" id="rep-new" inputmode="decimal" min="0" step="1"></div>
-          </div>
-          <div class="grid2" id="rep-wh" hidden>
-            <div class="field"><label for="rep-hours">1 日の使用時間（時間）</label><input type="number" id="rep-hours" inputmode="decimal" min="0" max="24" step="0.5"></div>
-            <div class="field"><label for="rep-days">1 か月の使用日数（日）</label><input type="number" id="rep-days" inputmode="numeric" min="0" max="31" step="1"></div>
-          </div>
-          <div class="grid2">
-            <div class="field"><label for="rep-qty">台数</label><input type="number" id="rep-qty" inputmode="numeric" min="1" max="99" step="1"></div>
-            <div class="field"><label for="rep-price">買い替える製品の価格（円）</label><input type="number" id="rep-price" inputmode="numeric" min="0" step="1000"></div>
-          </div>
-          <dl class="kpi" id="rep-result">
-            <div><dt>1 年の電気代の差</dt><dd class="result-num" id="r-saving">—</dd></div>
-            <div><dt id="r-span-label">10 年ぶんの差</dt><dd class="result-num" id="r-span">—</dd></div>
-            <div><dt>元が取れるまで</dt><dd class="result-num" id="r-years">—</dd></div>
-          </dl>
-          <p class="small" id="r-detail"></p>
-          <div class="payback" id="rep-chart" hidden></div>
-          <h3 class="sub">買い替えの目安（10 年前の製品との比較）</h3>
-          <ul id="rep-hints" class="small-list"></ul>
-        </div>
-      </details>
-    </div>
-
-    <!-- 4. 保存・書き出し -->
-    <details class="card opt no-print" id="opt-share">
-      <summary>入力の保存・書き出し</summary>
-      <div class="btn-row">
-        <button type="button" class="btn" id="share">この家電リストを開くリンクをコピー</button>
-        <button type="button" class="btn" id="backup-export">ファイルに書き出す</button>
-        <button type="button" class="btn" id="backup-import">ファイルから読み込む</button>
-        <button type="button" class="btn" data-reset-storage="denki-dai_">保存した内容をすべて消す（初期状態に戻す）</button>
-        <input type="file" id="backup-file" accept=".json,application/json" hidden>
+        </details>
       </div>
-      <p id="share-msg" class="small" aria-live="polite"></p>
-    </details>
 
-    <!-- about-tool: 道具の説明（使い方ページの要約。WRITING 1 章） -->
-    <details class="about-tool card opt no-print" id="about-tool">
-      <summary>この道具について（使い方・しくみ・注意）</summary>
-      <h3>家電の電気代・節約額シミュレーターでわかること</h3>
-      <p>家電ごとの消費電力と使う時間から、1 か月・1 年の電気代と、電気代を多く使っている家電の順位を出します。使い方を見直したときに年いくら浮くかと、買い替えたときに何年で元が取れるかも出します。</p>
-      <h3>使い方の要点</h3>
-      <ul>
-        <li>単価の既定は目安単価 31 円/kWh です。検針票があれば「請求額 ÷ 使用量（kWh）」で自宅の単価に直せます。</li>
-        <li>品目のボタンで目安の値が入った行を足し、消費電力（W）・使う時間・日数・台数を手元の製品と使い方に合わせて直します。</li>
-      </ul>
-      <h3>しくみ</h3>
-      <p>電力量（kWh）は 消費電力（W）× 1 日の使用時間 × 使用日数 ÷ 1000 で、電気代は電力量 × 単価です。冷蔵庫・エアコンなどはカタログの年間消費電力量 ÷ 12 × 単価で 1 か月分を出します。待機電力は、使っていない時間ぶんを足します。</p>
-      <h3>注意</h3>
-      <p>試算は目安です。実際の電気代は機種・使い方・契約（料金プランや燃料費調整額など）によって変わります。省エネラベルの「年間の目安電気料金」は 27 円/kWh で計算されています。</p>
-    </details>
-    <!-- /about-tool -->
+      <section class="v3-sec" aria-labelledby="h-rank">
+        <h2 id="h-rank">電気代を多く使っている家電</h2>
+        <div id="ranking" class="ranking"></div>
+      </section>
+
+      <section class="v3-sec" aria-labelledby="x-head">
+        <h2 id="x-head">買い替えたら（冷蔵庫の例）</h2>
+        <dl class="kpi" id="x-result">
+          <div><dt>1 年の電気代の差</dt><dd id="x-saving">—</dd></div>
+          <div><dt id="x-span-label">10 年ぶんの差</dt><dd id="x-span">—</dd></div>
+          <div id="x-years-box" hidden><dt>元が取れるまで</dt><dd id="x-years">—</dd></div>
+        </dl>
+        <p class="small" id="x-detail"></p>
+        <p class="link-row no-print"><a href="#opt-save" id="x-open">自分の製品と価格で試す</a></p>
+      </section>
+
+      <section class="v3-sec" aria-labelledby="h-household">
+        <h2 id="h-household"><span>世帯の人数ごとの電気代</span><span>（1か月の平均）</span></h2>
+        <div id="household" class="ranking household"></div>
+        <p class="small" id="household-src"></p>
+      </section>
+
+      <section class="v3-sec" aria-labelledby="h-monthly">
+        <h2 id="h-monthly"><span>月ごとの電気代</span><span>（1か月の平均）</span></h2>
+        <div class="chips monthly-pick" id="monthly-pick" role="group" aria-label="世帯の人数"></div>
+        <div id="monthly" class="ranking household monthly"></div>
+        <p class="small" id="monthly-src"></p>
+        <p class="small" id="household-note">家計調査の額は世帯の電気代の全部です。この画面の額は、入れた家電の分だけです。</p>
+      </section>
+
+      <div class="v3-opts v3-sec">
+        <details class="v3-opt no-print" id="opt-share">
+          <summary>入力の保存・書き出し</summary>
+          <div class="btn-row">
+            <button type="button" class="btn" id="share">この家電リストを開くリンクをコピー</button>
+            <button type="button" class="btn" id="backup-export">ファイルに書き出す</button>
+            <button type="button" class="btn" id="backup-import">ファイルから読み込む</button>
+            <button type="button" class="btn" data-reset-storage="denki-dai_">保存した内容をすべて消す（初期状態に戻す）</button>
+            <input type="file" id="backup-file" accept=".json,application/json" hidden>
+          </div>
+          <p id="share-msg" class="small" aria-live="polite"></p>
+        </details>
+
+        <!-- about-tool: 道具の説明（使い方ページの要約。WRITING 1 章） -->
+        <details class="about-tool v3-opt no-print" id="about-tool">
+          <summary>この道具について（使い方・しくみ・注意）</summary>
+          <h3>家電の電気代・節約額シミュレーターでわかること</h3>
+          <p>家電ごとの消費電力と使う時間から、1 か月・1 年の電気代と、電気代を多く使っている家電の順位を出します。使い方を見直したときに年いくら浮くかと、買い替えたときに何年で元が取れるかも出します。</p>
+          <h3>使い方の要点</h3>
+          <ul>
+            <li>単価の既定は目安単価 31 円/kWh です。検針票があれば「請求額 ÷ 使用量（kWh）」で自宅の単価に直せます。</li>
+            <li>品目のボタンで目安の値が入った行を足し、消費電力（W）・使う時間・日数・台数を手元の製品と使い方に合わせて直します。</li>
+          </ul>
+          <h3>しくみ</h3>
+          <p>電力量（kWh）は 消費電力（W）× 1 日の使用時間 × 使用日数 ÷ 1000 で、電気代は電力量 × 単価です。冷蔵庫・エアコンなどはカタログの年間消費電力量 ÷ 12 × 単価で 1 か月分を出します。待機電力は、使っていない時間ぶんを足します。</p>
+          <h3>注意</h3>
+          <p>試算は目安です。実際の電気代は機種・使い方・契約（料金プランや燃料費調整額など）によって変わります。省エネラベルの「年間の目安電気料金」は 27 円/kWh で計算されています。</p>
+        </details>
+        <!-- /about-tool -->
+      </div>
+
+      <div class="v3-end">
+        <p>家電を選ぶと、月・年の電気代と、買い替えが何年で元が取れるかが出ます。</p>
+        <p>試算は目安です。実際の電気代は、機種・使い方・契約（料金プランや燃料費調整額など）によって変わります。</p>
+        <p class="small" id="asof">電気料金の目安単価（<span id="asof-price">31 円/kWh・全国家庭電気製品公正取引協議会</span>）で計算・入力は外部に送信しません</p>
+        <p class="link-row"><a href="./guide.html">使い方・電気代の計算方法・よくある質問</a></p>
+      </div>
+    </div>
 
   </main>
 
-  <footer class="app-footer">
+  <footer class="v3-foot">
     <nav class="footer-nav" aria-label="フッターナビゲーション">
       <ul>
         <li><a href="../">yorozu-craft トップ</a></li>
@@ -222,6 +246,7 @@
   <script src="./calc.js"></script>
   <script src="./payback.js"></script>
   <script src="./screen.js"></script>
+  <script src="./screen-v3.js"></script>
   <script src="./reset-storage.js"></script>
   <script src="./main.js"></script>
   <!-- Cloudflare Web Analytics（Cookie を使わないアクセス解析） --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "b79bf821e1fd4b6683866d493b1de426"}'></script><!-- End Cloudflare Web Analytics -->

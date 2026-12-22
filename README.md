@@ -7,6 +7,7 @@ yorozu-craft のツールの1つです（共通ルールは [youheioonuki.github
 
 ## 機能
 
+- 開いた時は単価 31 円と 4 品目の例で答えを出す。1 画面目の行で、年間消費電力量（kWh/年）か 1 日の使用時間を直す。触っていない欄には「例」の印を付け、端末には保存しない
 - 品目のボタンで家電を足し、行ごとに W・使用時間・日数・待機電力・台数（または年間消費電力量）を直す
 - 1 か月・1 年の電気代と電力量、電気代の多い順のランキング（SVG の横棒・ライブラリなし）
 - 使い方の見直し：使用時間の短縮・待機電力を切る・品目別の施策（資源エネルギー庁の値）で年いくら浮くかを大きい順に
@@ -57,6 +58,7 @@ yorozu-craft のツールの1つです（共通ルールは [youheioonuki.github
 | `constants.js` | 単価・家電のプリセット・節約の効果・出典と確認日 |
 | `main.js` | 画面の制御・ランキング・節約タブ・保存・共有リンク |
 | `screen.js` | 画面の部品（上端の固定バー・折りたたみの状態表示。yorozu-template と同じ） |
+| `skin-v3.css` / `screen-v3.js` | 本館の見た目 v3 の皮と部品の写し（手で直さない。正本は youheioonuki.github.io の `tools/common/v3/`、`tools/sync-common.mjs` で配る） |
 | `style.css` | 見た目（和紙風の配色、ダークモード対応）。先頭の `yorozu-common:begin`〜`end` はサイト共通の部品とトークン（手で直さない。正本は youheioonuki.github.io の `tools/common/yorozu-common.css`、`tools/sync-common.mjs` で配る） |
 | `404.html` | ツール配下の存在しない URL で出るページ（サイト共通のもの） |
 | `favicon.svg` / `apple-touch-icon.png` / `og-image.png` | アイコン / ホーム画面用アイコン / SNS 共有用画像（1200×630） |

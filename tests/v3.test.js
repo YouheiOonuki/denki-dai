@@ -1,0 +1,63 @@
+// 本館の見た目 v3 の頁の作り（Q-2404。yorozu-plans の docs/SCREEN.md 1.1）: 答えの面と必須の並び・例の値を保存しない事・条件の行・次の 1 文
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.join(__dirname, '..');
+const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+const html = read('index.html'), main = read('main.js');
+const cut = (a, b) => { const i = main.indexOf(a), j = main.indexOf(b, i); assert.ok(i >= 0 && j > i, a); return main.slice(i, j); };
+
+test('答えの面 → 必須 → くわしく → 図の順。大きい数字は 1 つで、間に見出しや段落を挟まない', () => {
+  const at = ['<h1', 'id="result-card"', 'id="req"', 'id="opts"', 'id="ranking"', 'id="x-result"', 'id="household"', 'id="monthly"', 'class="v3-end"'].map((s) => html.indexOf(s));
+  assert.deepEqual(at, [...at].sort((a, b) => a - b));
+  assert.ok(at[0] > 0);
+  assert.equal((html.match(/class="v3-num"/g) || []).length, 1);
+  assert.doesNotMatch(html.slice(html.indexOf('</fieldset>', at[2]), at[3]), /<h2|<p/);
+});
+test('皮の css は style.css の後、screen-v3.js は main.js の前に読む', () => {
+  assert.ok(html.indexOf('./skin-v3.css') > html.indexOf('./style.css'));
+  assert.ok(html.indexOf('./screen-v3.js') < html.indexOf('./main.js') && html.indexOf('./screen-v3.js') > 0);
+});
+
+const m = new Function(cut('  function mainField(', '  function defaults(') + cut('  function draftOf(', '  var shared =') + cut('  function fullOf(', '    return o;') + 'return o; }' +
+  'return { isEx: isEx, draftOf: draftOf, fullOf: fullOf };')();
+const st = () => ({ unitPrice: 31, exPrice: true, items: [
+  { name: 'エアコン（6 畳用）', method: 'annual', annualKwh: 678, hours: 0, ex: true },
+  { name: 'テレビ（液晶 50V 型）', method: 'wh', annualKwh: '', hours: 8, ex: false }] });
+test('保存する形: 例のままの単価と欄を除き、触った行は値を残す', () => {
+  const d = m.draftOf(st());
+  assert.equal(d.unitPrice, undefined); assert.equal(d.exPrice, undefined);
+  assert.equal(d.items[0].annualKwh, undefined); assert.equal(d.items[0].ex, true);
+  assert.equal(d.items[1].hours, 8); assert.ok(!('ex' in d.items[1]));
+});
+test('ファイルに書き出す形: 見えている値を全部入れ、例の印は入れない', () => {
+  const f = m.fullOf(st());
+  assert.equal(f.unitPrice, 31); assert.equal(f.items[0].annualKwh, 678);
+  assert.ok(!('exPrice' in f) && f.items.every((i) => !('ex' in i)));
+});
+
+const cond = (s) => new Function('state', 'price', cut('  function mainField(', '  function defaults(') + cut('  function splitName(', '  // 1 画面目の家電の行') + cut('  function condText(', '  // 次の 1 文') + 'return condText();')(s, () => +s.unitPrice);
+test('条件の行: 全部が例なら「例:」、一部なら「一部は例:」、例が無ければ印なし', () => {
+  const s = st();
+  assert.equal(cond(s), '一部は例:\u00a0エアコン・テレビ、1kWh\u00a031円');
+  s.items[1].ex = true;
+  assert.match(cond(s), /^例:/);
+  s.items.forEach((i) => { i.ex = false; }); s.exPrice = false;
+  s.items.push({ name: '照明', method: 'wh', hours: 5 });
+  assert.equal(cond(s), 'エアコン・テレビなど3品目、1kWh\u00a031円');
+});
+
+const next = (neu, diff) => {
+  const els = {}, $ = (id) => els[id] || (els[id] = {});
+  const n = (v) => Math.round(v).toLocaleString('ja-JP');
+  new Function('$', 'state', 'num', 'repAnswer', 'yenT', 'yenNum', 'range', cut('  function renderNext(', '  function renderResult(') + 'renderNext({ total: { yenYear: 35548 } });')(
+    $, { items: [1], rep: { neu } }, Number, () => ({ diff }), (v) => n(v) + '円', n, (a, b, f) => f(a) === f(b) ? f(a) : f(a) + '〜' + f(b));
+  return $('next-pre').textContent + $('next-yen').textContent + $('next-post').textContent;
+};
+test('次の 1 文: 買い替える製品が無ければ 1 年の額、在れば 1 年の差。高くなる時は「増える」', () => {
+  assert.equal(next('', null), '1年では35,548円。');
+  assert.equal(next(286, [9734, 9734]), '買い替えると、年9,734円 減る。');
+  assert.equal(next(286, [1565, 2800]), '買い替えると、年1,565〜2,800円 減る。');
+  assert.equal(next(600, [-300, -300]), '買い替えると、年300円 増える。');
+});
