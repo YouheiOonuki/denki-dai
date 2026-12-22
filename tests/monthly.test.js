@@ -97,7 +97,7 @@ test('画面: 押す所の置き場と図の置き場。数え方の文は 1 つ
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   assert.match(html, /<div class="chips monthly-pick" id="monthly-pick" role="group" aria-label="世帯の人数"><\/div>/);
   assert.match(html, /<div id="monthly" class="ranking household monthly"><\/div>/);
-  const note = '家計調査の額は世帯の電気代の全部です。';
+  const note = '家計調査の額は、世帯の電気代の全部です。';
   assert.equal(html.split(note).length - 1, 1);
   assert.ok(html.indexOf('id="household"') < html.indexOf('id="monthly"') && html.indexOf('id="monthly"') < html.indexOf(note));
   for (const s of M.series) for (const v of s.yen) assert.ok(!html.includes(v.toLocaleString('ja-JP')), `${v} が index.html に直書きされている`);
