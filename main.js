@@ -535,6 +535,13 @@
   function range(a, b, f) { var x = f(Math.min(a, b)), y = f(Math.max(a, b)); return x === y ? x : x + '〜' + y; }
   function yenNum(v) { return Math.round(v).toLocaleString('ja-JP'); }
   function yearsNum(v) { return String(Math.round(v * 10) / 10); }
+  function intStr(v) { return String(Math.round(v)); }
+  // 差の幅（lo <= hi）: 両端とも安い・両端とも高い・片方ずつ
+  function diffRange(lo, hi) {
+    if (lo >= 0) return range(lo, hi, yenNum) + ' 円 安く';
+    if (hi <= 0) return range(-lo, -hi, yenNum) + ' 円 高く';
+    return yenNum(-lo) + ' 円 高く〜' + yenNum(hi) + ' 円 安く';
+  }
   // 買い替えの答え（欄の値、または例）。結果の欄と、節約シミュレーションの買い替えのタブの両方がこれを出す
   function repAnswer() {
     var r = state.rep, wh = r.method === 'wh', p = num(r.price);
@@ -548,22 +555,39 @@
         saving: '年 ' + range(lo.savingYear, hi.savingYear, yenNum) + ' 円 安く',
         span: range(lo.savingYear * EX.years, hi.savingYear * EX.years, yenNum) + ' 円 安く',
         years: p > 0 ? range(lo.years, hi.years, yearsNum) + ' 年' : '価格を入れてください',
-        detail: '10 年前の' + EX.hint + ' 年 ' + range(lo.oldKwhYear, hi.oldKwhYear, function (v) { return String(Math.round(v)); }) + ' kWh → ' + PRESET[EX.preset].name + ' 年 ' + Math.round(EX_NEW) + ' kWh。' + EX_HINT.text + '（' + K.SOURCES[EX_HINT.source].publisher.replace('資源エネルギー庁 ', '') + '）。単価 ' + price() + ' 円/kWh で計算。',
+        detail: '10 年前の' + EX.hint + ' 年 ' + range(lo.oldKwhYear, hi.oldKwhYear, intStr) + ' kWh → ' + PRESET[EX.preset].name + ' 年 ' + Math.round(EX_NEW) + ' kWh。' + EX_HINT.text + '（' + K.SOURCES[EX_HINT.source].publisher.replace('資源エネルギー庁 ', '') + '）。単価 ' + price() + ' 円/kWh で計算。',
       };
     }
-    var res = Calc.replacement({
-      method: r.method, oldWatt: num(r.old), newWatt: num(r.neu), oldAnnualKwh: num(r.old), newAnnualKwh: num(r.neu),
-      hours: num(r.hours), days: num(r.days), qty: num(r.qty) || 1, price: p, unitPrice: price(),
-    });
-    var filled = num(r.old) > 0 && num(r.neu) > 0;
+    function calc(oldV, newV) {
+      return Calc.replacement({
+        method: r.method, oldWatt: oldV, newWatt: newV, oldAnnualKwh: oldV, newAnnualKwh: newV,
+        hours: num(r.hours), days: num(r.days), qty: num(r.qty) || 1, price: p, unitPrice: price(),
+      });
+    }
+    // 今の製品の欄だけが空の間は、欄に見えている例の値（10 年前の冷蔵庫。率の両端）で出す（Q-2335。例は kWh/年 だけ）
+    if (!wh && !(num(r.old) > 0)) {
+      var a = calc(exOldKwh(EX_HINT.pct[0]), num(r.neu)), b = calc(exOldKwh(EX_HINT.pct[1]), num(r.neu));
+      return {
+        example: true, filled: false, spanLabel: spanLabel,
+        head: '買い替えたら（今の製品は' + EX.hint + 'の例）',
+        saving: '年 ' + diffRange(a.savingYear, b.savingYear),
+        span: diffRange(a.savingYear * EX.years, b.savingYear * EX.years),
+        years: b.years === null ? '元は取れない' : !(p > 0) ? '価格を入れてください' : a.years === null ? yearsNum(b.years) + ' 年〜元は取れない' : range(a.years, b.years, yearsNum) + ' 年',
+        detail: '例の 10 年前の' + EX.hint + ' 年 ' + range(a.oldKwhYear, b.oldKwhYear, intStr) + ' kWh → 買い替える製品 年 ' + kwh(a.newKwhYear) + '。単価 ' + price() + ' 円/kWh で計算。',
+      };
+    }
+    // 買い替える製品の欄だけが空の間は、欄に見えている例の値（一覧の冷蔵庫）で出す
+    var exNew = !wh && !(num(r.neu) > 0);
+    var res = calc(num(r.old), exNew ? EX_NEW : num(r.neu));
+    var filled = num(r.old) > 0 && (exNew || num(r.neu) > 0);
     var s = res.savingYear;
     return {
       example: false, filled: filled, res: res, spanLabel: spanLabel,
-      head: '買い替えたら',
+      head: exNew ? '買い替えたら（買い替える製品は' + EX.hint + 'の例）' : '買い替えたら',
       saving: filled ? (s >= 0 ? '年 ' + yen(s) + ' 安く' : '年 ' + yen(-s) + ' 高く') : '—',
       span: filled ? (s >= 0 ? yen(s * EX.years) + ' 安く' : yen(-s * EX.years) + ' 高く') : '—',
       years: !filled ? '—' : res.years === null ? '元は取れない' : !(p > 0) ? '価格を入れてください' : yearsNum(res.years) + ' 年',
-      detail: filled ? '今の製品 年 ' + yen(res.oldYenYear) + '（' + kwh(res.oldKwhYear) + '）→ 買い替え後 年 ' + yen(res.newYenYear) + '（' + kwh(res.newKwhYear) + '）。単価 ' + price() + ' 円/kWh で計算。' + (wh ? '' : ' 年間消費電力量は、カタログや本体の表示の値を入れてください。') : '今の製品と、買い替える製品の値を入れてください。',
+      detail: exNew ? '今の製品 年 ' + kwh(res.oldKwhYear) + ' → 例の' + PRESET[EX.preset].name + ' 年 ' + kwh(res.newKwhYear) + '。単価 ' + price() + ' 円/kWh で計算。' : filled ? '今の製品 年 ' + yen(res.oldYenYear) + '（' + kwh(res.oldKwhYear) + '）→ 買い替え後 年 ' + yen(res.newYenYear) + '（' + kwh(res.newKwhYear) + '）。単価 ' + price() + ' 円/kWh で計算。' + (wh ? '' : ' 年間消費電力量は、カタログや本体の表示の値を入れてください。') : '今の製品と、買い替える製品の値を入れてください。',
     };
   }
   function renderRep() {
@@ -574,7 +598,7 @@
     $('r-years').textContent = a.years;
     $('r-detail').textContent = a.detail;
     // 欄が空の間は、例の値を欄の初めの値として見せる（年間消費電力量のときだけ。例は kWh/年）
-    $('rep-old').placeholder = wh ? '' : range(exOldKwh(EX_HINT.pct[0]), exOldKwh(EX_HINT.pct[1]), function (v) { return String(Math.round(v)); });
+    $('rep-old').placeholder = wh ? '' : range(exOldKwh(EX_HINT.pct[0]), exOldKwh(EX_HINT.pct[1]), intStr);
     $('rep-new').placeholder = wh ? '' : String(Math.round(EX_NEW));
     // 結果の欄（折りたたみを開かずに見える所）
     $('x-head').textContent = a.head;
@@ -665,7 +689,7 @@
   }
   function payRelease() {
     payHold = null;
-    if (num(state.rep.old) > 0 && num(state.rep.neu) > 0) renderRep();
+    renderRep();
   }
   payMark.addEventListener('focus', function () { if (payLast) payHold = { years: payLast.years, top: payLast.top, step: payLast.step }; });
   payMark.addEventListener('blur', function () { if (!payDrag) payRelease(); });
