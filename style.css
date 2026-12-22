@@ -227,11 +227,11 @@ h3.sub { margin: var(--sp-4) 0 var(--sp-2); }
 }
 
 /* v3 の皮（skin-v3.css）に無い、この頁の行（同じ規則がほかの頁にも要る時は皮へ上げる） */
-.v3-lead > #r-lead { display: block; }   /* 条件の行と「何の額か」を別の行に */
 .v3-in .v3-v i { min-width: 5.2em; }     /* 「kWh/年 例」の幅。円・時間の欄も右の線を揃える */
 .v3-opt > summary > span { word-break: keep-all; }
 #quick .v3-sub { margin-top: 2px; }
-@media (max-width: 800px) {
+:is(.ranking, .household, .monthly, .payback) { max-width: 480px; }   /* 図の字が見出しより大きくならない */
+@media (max-width: 960px) {
   .v3-rest > .v3-sec { margin-top: 32px; }
   .kpi dt { font-size: 15px; }
   .kpi dd { font-size: 17px; }
@@ -243,7 +243,11 @@ h3.sub { margin: var(--sp-4) 0 var(--sp-2); }
   .v3-in .v3-v i { min-width: 4.8em; }
 }
 #reset-price { grid-column: 1 / -1; justify-self: start; margin-top: 8px; }
+.v3-sec > h2 { word-break: keep-all; }
 .v3-sec > h2 > span { display: inline-block; }
 #next > span { text-wrap: balance; }   /* 次の 1 文: 語の途中で折らない */
-@media (max-width: 359px) { html #opt-save > summary .opt-state { max-width: 40%; } }   /* 名を 2 行に収める */
+@media (max-width: 359px) {
+  html #opt-save > summary .opt-state { max-width: 40%; }   /* 名を 2 行に収める */
+  html .v3-sec > h2 { font-size: 24px; }   /* 「世帯の人数ごとの電気代」を 1 行に */
+}
 @media print { .v3-sec { break-inside: avoid; } .v3-sec > h2 { break-after: avoid; } }   /* 見出しだけを紙の終わりに残さない */

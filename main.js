@@ -448,7 +448,7 @@
     var rows = sum.ranking.filter(function (r) { return r.yenMonth > 0; });
     if (!rows.length) { var p = document.createElement('p'); p.className = 'small'; p.textContent = '値を入れると、ここに多い順で並びます。'; box.appendChild(p); return; }
     // 1 行の高さは画面で ROW_PX 以上に（狭い画面では図が縮むので、そのぶん図の中の行を高くする）
-    var W = 640, L = 250, R = 150, rowH = Math.max(ROW_PX, Math.ceil(ROW_PX * W / (box.clientWidth || W))), H = rows.length * rowH + 6;
+    var W = 640, L = 250, R = 170, rowH = Math.max(ROW_PX, Math.ceil(ROW_PX * W / (box.clientWidth || W))), H = rows.length * rowH + 6;
     var svg = document.createElementNS(SVGNS, 'svg');
     svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
     svg.setAttribute('role', 'img');
