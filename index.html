@@ -88,7 +88,7 @@
           <label for="unit-price">1kWhあたり<wbr>の単価</label>
           <span class="v3-v"><input type="number" id="unit-price" inputmode="decimal" min="1" max="200" step="0.1" aria-describedby="price-sub"><i>円</i></span>
           <input type="range" data-for="unit-price" min="20" max="60" step="0.5" aria-label="1kWh あたりの単価">
-          <p class="v3-sub" id="price-sub">自宅の単価は、検針票の「請求額 ÷ 使用量（kWh）」。</p>
+          <p class="v3-sub" id="price-sub">自宅の単価は、検針票の「請求額 ÷ 使用量（kWh）」。<span class="v3-nb">分からなければ <span id="price-std">31</span>円のまま。</span></p>
           <button type="button" class="btn" id="reset-price" hidden>目安単価に戻す</button>
         </div>
         <div id="quick"></div>
@@ -106,7 +106,7 @@
         </details>
 
         <details class="v3-opt" id="opt-save">
-          <summary><span>節約<wbr>シミュレーション</span> <span class="opt-state"></span></summary>
+          <summary><span>買い替え・<wbr><span class="v3-nb">使い方で減る額</span></span> <span class="opt-state"></span></summary>
           <div class="tabs" role="tablist" aria-label="節約の方法">
             <button type="button" role="tab" id="tab-usage" aria-controls="panel-usage" aria-selected="true">使い方の見直し</button>
             <button type="button" role="tab" id="tab-rep" aria-controls="panel-rep" aria-selected="false" tabindex="-1">買い替え</button>
@@ -128,8 +128,8 @@
             <div class="field">
               <label for="rep-method">比べる値</label>
               <select id="rep-method">
-                <option value="annual">年間消費電力量（kWh/年。冷蔵庫・エアコンなど）</option>
-                <option value="wh">消費電力（W）と使用時間</option>
+                <option value="annual">年間の kWh</option>
+                <option value="wh">W と使用時間</option>
               </select>
             </div>
             <div class="grid2">

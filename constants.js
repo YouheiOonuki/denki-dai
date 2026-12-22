@@ -163,9 +163,9 @@
         { label: 'フィルターを月に 1〜2 回掃除する', kwhYear: 37.90, condition: '目詰まりしている 2.5kW のエアコンとの比較。目詰まりによる風量の低下を 20％と想定', source: 'howto_air' },
       ],
       fridge: [
-        { label: '温度設定を一段階下げる（中→弱）', kwhYear: 63.45, condition: '温度設定を「中」から「弱」にした場合の比較', source: 'howto_kitchen' },
+        { label: '温度設定を一段階下げる（中から弱に）', kwhYear: 63.45, condition: '温度設定を「中」から「弱」にした場合の比較', source: 'howto_kitchen' },
         { label: '壁から適切な間隔をあけて置く', kwhYear: 45.08, condition: '上と両側が壁に接している場合と、片側が接している場合の比較', source: 'howto_kitchen' },
-        { label: '無駄な開け閉めを減らす', kwhYear: 10.90, condition: '1 日の開閉回数を半分にした場合（冷蔵室 30 回→15 回、冷凍室 8 回→4 回）。1 回の開閉時間は 10 秒と想定', source: 'howto_kitchen' },
+        { label: '無駄な開け閉めを減らす', kwhYear: 10.90, condition: '1 日の開閉回数を半分にした場合（冷蔵室 30 回から 15 回に、冷凍室 8 回から 4 回に）。1 回の開閉時間は 10 秒と想定', source: 'howto_kitchen' },
         { label: '開けている時間を短くする', kwhYear: 24.00, condition: '1 回の開放時間が 20 秒の場合と 10 秒の場合の比較。1 日の開閉回数は冷蔵室 30 回、冷凍室 8 回と想定', source: 'howto_kitchen' },
       ],
       tv: [
@@ -182,8 +182,8 @@
       ],
       toilet: [
         { label: '使わないときはフタを閉める', kwhYear: 29.23, condition: '貯湯式。フタを閉めた場合と、開けっぱなしの場合の比較', source: 'howto_bath' },
-        { label: '便座の温度を一段階下げる（中→弱）', kwhYear: 20.01, condition: '貯湯式、冷房期間はオフ', source: 'howto_bath' },
-        { label: '洗浄水の温度を一段階下げる（中→弱）', kwhYear: 8.15, condition: '貯湯式', source: 'howto_bath' },
+        { label: '便座の温度を一段階下げる（中から弱に）', kwhYear: 20.01, condition: '貯湯式、冷房期間はオフ', source: 'howto_bath' },
+        { label: '洗浄水の温度を一段階下げる（中から弱に）', kwhYear: 8.15, condition: '貯湯式', source: 'howto_bath' },
       ],
     },
 
