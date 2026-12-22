@@ -45,25 +45,30 @@ test('条件の行: 全部が例なら「例:」、一部なら「一部は例:�
   assert.match(cond(s), /^例:/);
   s.items.forEach((i) => { i.ex = false; }); s.exPrice = false;
   s.items.push({ name: '照明', method: 'wh', hours: 5 });
-  assert.equal(cond(s), 'エアコン・テレビなど3品目、1kWh\u00a031円');
+  assert.equal(cond(s), 'エアコン・テレビなど3種類、1kWh\u00a031円');
 });
 
 const next = (neu, diff, o) => {
   const els = {}, $ = (id) => els[id] || (els[id] = {}), n = (v) => Math.round(v).toLocaleString('ja-JP');
-  const a = Object.assign({ diff, from: '600kWh', to: neu + 'kWh', example: false, saving: '年 9,734 円 安く' }, o);
-  const save = new Function('$', 'state', 'num', 'repAnswer', 'yenT', 'yenNum', 'range', 'EX', cut('  function renderNext(', '  // 内訳: 電力量、') + 'renderNext({ total: { yenYear: 35548 } }); return saveState();')(
-    $, { items: [1], rep: { neu } }, Number, () => a, (v) => n(v) + '円', n, (p, q, f) => f(p) === f(q) ? f(p) : f(p) + '〜' + f(q), { hint: '冷蔵庫' });
+  const a = Object.assign({ diff, from: '600kWh', to: neu + 'kWh', example: false, saving: '年 9,734 円 安くなる' }, o);
+  const save = new Function('$', 'state', 'num', 'repAnswer', 'yenT', 'yenNum', 'range', 'EX', cut('  function sameYen(', '  function diffRange(') + cut('  function renderNext(', '  // 内訳: 電力量、') + 'renderNext({ total: { yenYear: 35548 } }); return saveState();')(
+    $, { items: [1], rep: { neu, qty: (o && o.qty) || 1 } }, Number, () => a, (v) => n(v) + '円', n, (p, q, f) => f(p) === f(q) ? f(p) : f(p) + '〜' + f(q), { hint: '冷蔵庫' });
   return o && o.save ? save : $('next-pre').textContent + $('next-yen').textContent + $('next-post').textContent;
 };
 test('次の 1 文: 買い替える製品が無ければ 1 年の額、在れば何を何に替えるといくら違うか', () => {
   assert.equal(next('', null), '1年では35,548円。');
-  assert.equal(next(286, [9734, 9734]), '600kWhの家電を286kWhに替えると、年 9,734円 安い。');
-  assert.equal(next(286, [1565, 2800], { from: '336〜376kWh', example: true }), '336〜376kWhの冷蔵庫を286kWhに替えると、年 1,565〜2,800円 安い。');
-  assert.equal(next(700, [-300, -300]), '600kWhの家電を700kWhに替えると、年 300円 高い。');
+  assert.equal(next(286, [9734, 9734]), '600kWhの家電を286kWhに替えると、年 9,734円 安くなる。');
+  assert.equal(next(286, [1565, 2800], { from: '336〜376kWh', example: true }), '336〜376kWhの冷蔵庫を286kWhに替えると、年 1,565〜2,800円 安くなる。');
+  assert.equal(next(700, [-300, -300]), '600kWhの家電を700kWhに替えると、年 300円 高くなる。');
+  assert.equal(next(286, [19468, 19468], { qty: 2 }), '600kWhの家電2台を286kWhに替えると、年 19,468円 安くなる。');
+  assert.equal(next(600, [0, 0]), '600kWhの家電を600kWhに替えると、変わらない。');
 });
 test('「買い替え・使い方で減る額」の右の字は、買い替えの 1 年の差', () => {
-  assert.equal(next('', null, { save: 1, example: true, saving: '年 1,565〜2,800 円 安く' }), '買い替えの例 年1,565〜2,800円');
-  assert.equal(next(286, null, { save: 1, saving: '—' }), '買い替えの値が空');
+  assert.equal(next('', [1565, 2800], { save: 1, example: true }), '冷蔵庫の例で 年1,565円〜');
+  assert.equal(next(286, [9734, 9734], { save: 1 }), '買い替えで 年9,734円');
+  assert.equal(next(700, [-300, -300], { save: 1, saving: '年 300 円 高くなる' }), '買い替えで 年300円高くなる');
+  assert.equal(next(600, [0, 0], { save: 1, saving: '変わらない' }), '買い替えで 変わらない');
+  assert.equal(next(286, null, { save: 1, saving: '—' }), '買い替えは未入力');
 });
 const isMissing = new Function('num', cut('  function missingValue(', '\n  }\n') + '\n  }\nreturn missingValue;')((v) => Number(v) || 0);
 test('空と 0 を分ける: 0 を入れた家電は「空」と言わない', () => {

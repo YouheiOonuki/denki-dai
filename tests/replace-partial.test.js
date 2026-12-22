@@ -24,7 +24,7 @@ const three = (a) => [a.saving, a.span, a.years];
 
 test('今の製品 600 だけ（価格 150,000）: 286 を打った時と同じ 3 つの答え。1 行に例の値が在る', () => {
   const one = answer({ price: '150000', old: '600' });
-  assert.deepEqual(three(one), ['年 9,734 円 安く', '97,340 円 安く', '15.4 年']);
+  assert.deepEqual(three(one), ['年 9,734 円 安くなる', '97,340 円 安くなる', '15.4 年']);
   assert.deepEqual(three(one), three(answer({ price: '150000', old: '600', neu: '286' })));
   assert.equal(one.filled, true);
   assert.equal(one.head, '買い替えたら（買い替える製品は冷蔵庫の例）');
@@ -40,10 +40,10 @@ test('買い替える製品 286 だけ: 両方空の例と同じ 3 つの答え'
 
 test('買い替える製品の値が例の幅の中・上: 高く・安くを両端で言い分ける', () => {
   const mid = answer({ price: '150000', neu: '350' });
-  assert.match(mid.saving, /^年 [\d,]+ 円 高く〜[\d,]+ 円 安く$/);
+  assert.match(mid.saving, /^年 [\d,]+ 円 高くなる〜[\d,]+ 円 安くなる$/);
   assert.match(mid.years, /^[\d.]+ 年〜元は取れない$/);
   const over = answer({ price: '150000', neu: '500' });
-  assert.match(over.saving, /^年 [\d,]+〜[\d,]+ 円 高く$/);
+  assert.match(over.saving, /^年 [\d,]+〜[\d,]+ 円 高くなる$/);
   assert.equal(over.years, '元は取れない');
 });
 

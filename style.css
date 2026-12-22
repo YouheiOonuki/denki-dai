@@ -246,3 +246,4 @@ h3.sub { margin: var(--sp-4) 0 var(--sp-2); }
 .v3-sec > h2 > span { display: inline-block; }
 #next > span { text-wrap: balance; }   /* 次の 1 文: 語の途中で折らない */
 @media (max-width: 359px) { html #opt-save > summary .opt-state { max-width: 40%; } }   /* 名を 2 行に収める */
+@media print { .v3-sec { break-inside: avoid; } .v3-sec > h2 { break-after: avoid; } }   /* 見出しだけを紙の終わりに残さない */

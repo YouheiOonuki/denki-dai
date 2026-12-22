@@ -99,15 +99,15 @@
       <!-- くわしく入れる（SCREEN.md 1.1 の 4）。summary に今の状態（main.js の updateSummaries） -->
       <div class="v3-opts" id="opts">
         <details class="v3-opt" id="opt-items">
-          <summary><span>家電を足す・消す・数字を直す</span> <span class="opt-state"></span></summary>
-          <p class="small">品目を押して足し、行ごとに数字を直します。W（消費電力）と kWh/年（年間消費電力量）は、本体の表示やカタログの値にすると正確になります。</p>
-          <div class="chips" id="presets" role="group" aria-label="品目を足す"></div>
+          <summary><span>家電の追加・削除・変更</span> <span class="opt-state"></span></summary>
+          <p class="small">家電を押して追加し、行ごとに数字を直します。W（消費電力）と kWh/年（年間消費電力量）は、本体の表示やカタログの値にすると正確になります。</p>
+          <div class="chips" id="presets" role="group" aria-label="家電を追加"></div>
           <div id="items" class="items"></div>
         </details>
 
         <details class="v3-opt" id="opt-save">
           <summary><span>買い替え・<wbr><span class="v3-nb">使い方で減る額</span></span> <span class="opt-state"></span></summary>
-          <div class="tabs" role="tablist" aria-label="節約の方法">
+          <div class="tabs" role="tablist" aria-label="節約のしかた">
             <button type="button" role="tab" id="tab-usage" aria-controls="panel-usage" aria-selected="true">使い方の見直し</button>
             <button type="button" role="tab" id="tab-rep" aria-controls="panel-rep" aria-selected="false" tabindex="-1">買い替え</button>
           </div>
@@ -120,13 +120,13 @@
                 <option value="2">2 時間</option>
               </select>
             </div>
-            <p class="small">上の家電リストに入っている品目について、節約できる額の大きい順に並べます。エアコン・冷蔵庫などの施策は、資源エネルギー庁の省エネポータルの値（条件つき）です。</p>
+            <p class="small">入れた家電の節約のしかたを、減る額の大きい順に並べます。エアコン・冷蔵庫などの節約のしかたは、資源エネルギー庁の省エネポータルの値（条件つき）です。</p>
             <ol id="tips" class="tips"></ol>
           </div>
 
           <div id="panel-rep" role="tabpanel" aria-labelledby="tab-rep" hidden>
             <div class="field">
-              <label for="rep-method">比べる値</label>
+              <label for="rep-method">入力のしかた</label>
               <select id="rep-method">
                 <option value="annual">年間の kWh</option>
                 <option value="wh">W と使用時間</option>
@@ -170,7 +170,7 @@
           <div id="x-years-box" hidden><dt>元が取れるまで</dt><dd id="x-years">—</dd></div>
         </dl>
         <p class="small" id="x-detail"></p>
-        <p class="link-row no-print"><a href="#opt-save" id="x-open">自分の製品と価格で試す</a></p>
+        <p class="link-row no-print"><a href="#opt-save" id="x-open">自分の家電で計算する</a></p>
       </section>
 
       <section class="v3-sec" aria-labelledby="h-household">
@@ -184,14 +184,14 @@
         <div class="chips monthly-pick" id="monthly-pick" role="group" aria-label="世帯の人数"></div>
         <div id="monthly" class="ranking household monthly"></div>
         <p class="small" id="monthly-src"></p>
-        <p class="small" id="household-note">家計調査の額は世帯の電気代の全部です。この画面の額は、入れた家電の分だけです。</p>
+        <p class="small" id="household-note">家計調査の額は、世帯の電気代の全部です。</p>
       </section>
 
       <div class="v3-opts v3-sec">
         <details class="v3-opt no-print" id="opt-share">
           <summary>入力の保存・書き出し</summary>
           <div class="btn-row">
-            <button type="button" class="btn" id="share">この家電リストを開くリンクをコピー</button>
+            <button type="button" class="btn" id="share">この内容のリンクをコピー</button>
             <button type="button" class="btn" id="backup-export">ファイルに書き出す</button>
             <button type="button" class="btn" id="backup-import">ファイルから読み込む</button>
             <button type="button" class="btn" data-reset-storage="denki-dai_">保存した内容をすべて消す（初期状態に戻す）</button>
@@ -207,8 +207,8 @@
           <p>家電ごとの消費電力と使う時間から、1 か月・1 年の電気代と、電気代を多く使っている家電の順位を出します。使い方を見直したときに年いくら浮くかと、買い替えたときに何年で元が取れるかも出します。</p>
           <h3>使い方の要点</h3>
           <ul>
-            <li>単価の既定は目安単価 31 円/kWh です。検針票があれば「請求額 ÷ 使用量（kWh）」で自宅の単価に直せます。</li>
-            <li>品目のボタンで目安の値が入った行を足し、消費電力（W）・使う時間・日数・台数を手元の製品と使い方に合わせて直します。</li>
+            <li>単価のはじめの値は、目安単価 31 円/kWh です。検針票があれば「請求額 ÷ 使用量（kWh）」で自宅の単価に直せます。</li>
+            <li>家電のボタンを押すと、目安の値が入った行を追加できます。消費電力（W）・使う時間・日数・台数を手元の製品と使い方に合わせて直します。</li>
           </ul>
           <h3>しくみ</h3>
           <p>電力量（kWh）は 消費電力（W）× 1 日の使用時間 × 使用日数 ÷ 1000 で、電気代は電力量 × 単価です。冷蔵庫・エアコンなどはカタログの年間消費電力量 ÷ 12 × 単価で 1 か月分を出します。待機電力は、使っていない時間ぶんを足します。</p>
