@@ -80,18 +80,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 :where(html:not([data-skin="base"])) :where(.fixed-bar) { position: sticky; bottom: 0; background: var(--card); border-top: 1px solid var(--border); padding: var(--sp-2) var(--sp-4); }
 /* yorozu-common:end */
 
-/* ヘッダー */
-.app-header {
-  text-align: center;
-  padding: var(--sp-6) var(--sp-4) var(--sp-4);
-  background: var(--bg-2);
-  border-bottom: 1px solid var(--border);
-}
-.app-header .subtitle { font-size: var(--fs-s); color: var(--muted); margin-top: var(--sp-1); }
-.app-header > p { max-width: 40em; margin-left: auto; margin-right: auto; }
-
 /* レイアウト（スマホは 1 列。PC は下の @media で入力を左・結果を右の 2 列） */
-.app-main { max-width: 680px; margin: 0 auto; padding: var(--sp-4); }
 .card { margin-bottom: var(--sp-4); }
 .card h2 { margin-bottom: var(--sp-3); }
 .notice { margin-bottom: var(--sp-4); }
@@ -118,17 +107,8 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .faq dt::before { content: 'Q. '; color: var(--accent); }
 .faq dd { color: var(--muted); padding: var(--sp-1) 0 var(--sp-2) 1.2rem; border-bottom: 1px solid var(--border); }
 .small { font-size: var(--fs-s); color: var(--muted); margin-top: var(--sp-2); }
-.center { text-align: center; }
 
 /* フッター */
-.app-footer {
-  text-align: center;
-  padding: var(--sp-4);
-  font-size: var(--fs-s);
-  color: var(--muted);
-  border-top: 1px solid var(--border);
-  margin-top: var(--sp-2);
-}
 .footer-nav ul { list-style: none; display: flex; justify-content: center; flex-wrap: wrap; gap: var(--sp-2) 1.1rem; margin-bottom: var(--sp-2); }
 .footer-nav a { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--muted); text-decoration: none; }
 .footer-nav a:hover, .footer-nav a[aria-current="page"] { color: var(--accent); }
@@ -203,6 +183,7 @@ h3.sub { margin: var(--sp-4) 0 var(--sp-2); }
 .tbl th, .tbl td { border-bottom: 1px solid var(--border); padding: var(--sp-1) var(--sp-2); text-align: left; vertical-align: top; }
 .tbl thead th { color: var(--muted); }
 .tbl td:last-child { white-space: nowrap; }
+html #effects-table tbody th { min-width: 4.4em; }
 
 /* 使い方ページの折りたたみ（WRITING.md の基準で、補足・一覧はここに入れる） */
 .content details { margin: var(--sp-2) 0; }
@@ -220,11 +201,6 @@ h3.sub { margin: var(--sp-4) 0 var(--sp-2); }
    箱を名指しする。裸の :where(p, li) は、親が字を持つ文中のリンクにも当たる（yorozu-plans QUEUE Q-518）。
    案内のカード（p.card）は共通の枠の土台の層が持つので並べない。文中のリンクは inline のまま（Q-540） */
 :where(html:not([data-skin="base"])) :where(.link-row, .footer-nav li) > a:only-child { display: inline-flex; align-items: center; min-height: var(--tap); }
-
-/* 使い方の頁（guide.html）の PC の 2 列 */
-@media (min-width: 960px) {
-  .app-main { max-width: 1040px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--sp-6); align-items: start; }
-}
 
 /* v3 の皮（skin-v3.css）に無い、この頁の行（同じ規則がほかの頁にも要る時は皮へ上げる） */
 .v3-in .v3-v i { min-width: 5.2em; }     /* 「kWh/年 例」の幅。円・時間の欄も右の線を揃える */
