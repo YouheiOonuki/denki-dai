@@ -183,6 +183,7 @@ h3.sub { margin: var(--sp-4) 0 var(--sp-2); }
 .tbl th, .tbl td { border-bottom: 1px solid var(--border); padding: var(--sp-1) var(--sp-2); text-align: left; vertical-align: top; }
 .tbl thead th { color: var(--muted); }
 .tbl td:last-child { white-space: nowrap; }
+html #effects-table tbody th { min-width: 4.4em; }
 
 /* 使い方ページの折りたたみ（WRITING.md の基準で、補足・一覧はここに入れる） */
 .content details { margin: var(--sp-2) 0; }
