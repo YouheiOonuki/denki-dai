@@ -273,6 +273,19 @@
     var v = it.method === 'annual' ? it.annualKwh : it.watt;
     return v === null || v === undefined || String(v).trim() === '';   // 0 を入れた家電は、入れた値のまま 0 円
   }
+  // 「家電の追加・削除・変更」の欄（W・日数・待機電力・台数・計算方法）に入れた値が、1 か月の額を変えている時（ScreenV3.others）。使用時間と kWh/年は、名前の出ている家電の行の値
+  var DETAIL = ['method', 'watt', 'days', 'standbyW', 'annualKwh', 'qty', 'hours'];
+  function others() {
+    var pick = function (it) { var o = {}; DETAIL.forEach(function (f) { o[f] = f === 'method' ? it[f] : num(it[f]); }); return o; };
+    var base = state.items.map(function (it) {
+      var p = fromPreset(it.key);
+      if (p.method === it.method) p[mainField(it)] = it[mainField(it)];
+      return pick(p);
+    });
+    return V3.others({ items: state.items.map(pick) }, { items: base }, [['items']], function (x) {
+      return yen(Calc.summarize(x.items.map(calcItem), price()).total.yenMonth);
+    });
+  }
   function yenT(v) { return yen(v).replace(' ', ''); }   // 答えの面と 1 画面目の行の字は、数と単位の間を空けない
   // 答えの面の条件の 1 行。頭の「例:」は、全部が例なら「例:」、一部が例なら「一部は例:」（D2036）
   function condText() {
@@ -313,7 +326,7 @@
     return rows;
   }
   function renderResult(sum) {
-    $('r-cond').textContent = condText();
+    $('r-cond').textContent = condText() + others();
     V3.num('k-month', yenNum(sum.total.yenMonth), '円');
     renderNext(sum);
     $('parts').textContent = '';

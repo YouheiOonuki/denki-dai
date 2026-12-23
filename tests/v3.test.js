@@ -48,6 +48,18 @@ test('条件の行: 全部が例なら「例:」、一部なら「一部は例:�
   assert.equal(cond(s), 'エアコン・テレビなど3種類、1kWh\u00a031円');
 });
 
+test('条件の行の「・ほか N 項目」: 「家電の追加・削除・変更」の欄（台数・W・日数）で 1 か月の額が変わる時に 1。使用時間・名前・足した家電は数えない（D2119）', () => {
+  const Calc = require('../calc.js'), K = require('../constants.js'), V3 = require('../screen-v3.js');
+  const run = (edit) => new Function('K', 'V3', 'Calc', 'edit', cut('  var PRESET = {};', '  var FIELDS =') + cut('  function num(', '  function kwh(') + 'var state = defaults(); function price() { return 31; }' +
+    cut('  function calcItem(', '  function update(') + cut('  var DETAIL =', '  function condText(') + 'edit(state.items, fromPreset); return others();')(K, V3, Calc, edit);
+  assert.equal(run(() => {}), '');
+  assert.equal(run((it) => { it[0].hours = '3'; it[0].name = '寝室'; }), '');
+  assert.equal(run((it, add) => { it.push(add('custom')); }), '');
+  assert.equal(run((it) => { it[3].qty = '30'; }), '・ほか\u00a01\u00a0項目');
+  assert.equal(run((it) => { it[0].watt = '900'; it[2].days = '3'; }), '・ほか\u00a01\u00a0項目');
+  assert.match(main, /\$\('r-cond'\)\.textContent = condText\(\) \+ others\(\);/);
+});
+
 const next = (neu, diff, o) => {
   const els = {}, $ = (id) => els[id] || (els[id] = {}), n = (v) => Math.round(v).toLocaleString('ja-JP');
   const a = Object.assign({ diff, from: '600kWh', to: neu + 'kWh', example: false, saving: '年 9,734 円 安くなる' }, o);
