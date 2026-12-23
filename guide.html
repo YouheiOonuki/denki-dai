@@ -143,7 +143,7 @@
     <article class="card content" id="effects">
       <h2>よくある節約の効果（資源エネルギー庁の値）</h2>
       <p>省エネポータルサイト「無理のない省エネ節約」に載っている、1 年間の節約の目安です（金額は 31 円/kWh で計算）。条件はそれぞれの資料のとおりです。</p>
-      <div class="table-wrap"><table class="tbl" id="effects-table">
+      <div class="table-wrap"><table class="tbl slim" id="effects-table">
         <thead><tr><th scope="col">家電</th><th scope="col">やること</th><th scope="col" class="n">年間の節約</th></tr></thead>
         <tbody></tbody>
       </table></div>
@@ -256,6 +256,7 @@
           var tr = document.createElement('tr');
           [NAMES[kind] || kind, t.label + '（' + t.condition + '）', t.kwhYear.toFixed(2) + ' kWh・約 ' + Math.round(t.kwhYear * K.UNIT_PRICE.value).toLocaleString('ja-JP') + ' 円'].forEach(function (v, i) {
             var c = document.createElement(i === 0 ? 'th' : 'td'); if (i === 0) c.scope = 'row';
+            if (i) c.dataset.l = ['', 'やること', '年間の節約'][i];   // 狭い幅で値の前に出す列の名
             if (i === 2) c.className = 'n';
             v.split(/((?:約 )?\d[\d,.]*\s?(?:kWh・?|円|日|時間|回|人|秒|分|%|℃|kW))/).forEach(function (s, k) {   // 数と単位の間では折らない
               if (k % 2 === 0) { c.appendChild(document.createTextNode(s)); return; }
