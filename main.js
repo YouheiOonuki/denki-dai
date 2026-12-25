@@ -612,7 +612,7 @@
 
   // --- 買い替えの「元が取れるまで」の図（QUEUE Q-600）: 2 本の線と、買い替える線の左の端の印（価格） ---
   // 線の値と交わる年は replacement の返り（payback.js は形だけ）。印を引く・↑ ↓ で #rep-price が変わり、欄の入力と同じ道（update）で出し直す
-  var PAY = { W: 640, H: 380, L: 150, R: 24, T: 64, B: 52 };
+  var PAY = { W: 640, H: 380, L: 172, R: 36, T: 64, B: 52 };
   var payHold = null;   // 印にフォーカスが在る間と引いている間の軸の端 { years, top, step }
   var payDrag = null;
   var payLast = null;   // 最後に描いた形（印を引く時の縦の端）
@@ -653,7 +653,7 @@
       el('text', { x: g.L - 50, y: Y(v) + 8, 'text-anchor': 'end', class: 'tick' }, v === 0 ? '0' : (v / 10000) + ' 万円');
     });
     c.xTicks.forEach(function (t) {
-      el('text', { x: X(t), y: g.H - 14, 'text-anchor': t === 0 ? 'start' : t === c.years ? 'end' : 'middle', class: 'tick' }, t + ' 年');
+      el('text', { x: X(t), y: g.H - 14, 'text-anchor': 'middle', class: 'tick' }, t + ' 年');
     });
     function pts(a) { return a.map(function (q) { return X(q[0]).toFixed(1) + ',' + Y(q[1]).toFixed(1); }).join(' '); }
     el('polyline', { points: pts(c.old), class: 'line-old' });
@@ -665,14 +665,17 @@
     var kx = g.L + 54 + oldName.length * 24 + 36;
     el('line', { x1: kx, x2: kx + 44, y1: 22, y2: 22, class: 'line-new' });
     el('text', { x: kx + 54, y: 30, class: 'key' }, newName);
+    var py = Y(p), priceY = py + (py < g.T + 30 ? 30 : -14);
     if (c.cross !== null) {
       var cx = X(c.cross), cy = Y(c.cross * res.oldYenYear);
       el('line', { x1: cx, x2: cx, y1: g.T + ph, y2: cy, class: 'cross' });
-      el('text', { x: cx, y: cy - 14, 'text-anchor': cx > g.W - g.R - 60 ? 'end' : 'middle', class: 'cross-label' }, $('r-years').textContent);
+      // 価格の字と重なる時は、その上の段に置く
+      var label = $('r-years').textContent, half = label.length * 9, priceEnd = g.L + 30 + yen(p).length * 18;
+      var clash = cx - half < priceEnd && Math.abs(cy - 14 - priceY) < 30;
+      el('text', { x: clash ? Math.max(cx, g.L + 30 + half) : cx, y: clash ? priceY - 32 : cy - 14, 'text-anchor': cx > g.W - g.R - 60 ? 'end' : 'middle', class: 'cross-label' }, label);
     }
     // 左の端の印と、そばの価格（欄の値から）
-    var py = Y(p);
-    el('text', { x: g.L + 30, y: py + (py < g.T + 30 ? 30 : -14), class: 'price-label' }, yen(p));
+    el('text', { x: g.L + 30, y: priceY, class: 'price-label' }, yen(p));
     payMark.style.left = (g.L / g.W * 100) + '%';
     payMark.style.top = (py / g.H * 100) + '%';
     payMark.setAttribute('aria-label', labelName('rep-price') + ' ' + yen(p));
