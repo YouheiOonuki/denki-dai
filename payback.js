@@ -50,9 +50,9 @@
     for (var v = 0; v <= top + 1e-9; v += step) ticks.push(Math.round(v));
     var xStep = years <= 10 ? 2 : 5, xTicks = [];
     for (var x = 0; x <= years; x += xStep) xTicks.push(x);
-    // 横の端も目盛りに。1 つ前の目盛りと近すぎる（刻みの半分未満）なら、そちらを端に替える
+    // 横の端も目盛りに。1 つ前の目盛りと近すぎる（刻みの 0.85 倍未満）なら、そちらを端に替える
     if (xTicks[xTicks.length - 1] !== years) {
-      if (years - xTicks[xTicks.length - 1] < xStep / 2 && xTicks.length > 1) xTicks.pop();
+      if (years - xTicks[xTicks.length - 1] < xStep * 0.85 && xTicks.length > 1) xTicks.pop();
       xTicks.push(years);
     }
     var cross = p > 0 && res.years !== null && res.years <= years ? res.years : null;
